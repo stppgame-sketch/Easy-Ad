@@ -14,21 +14,6 @@
   font-weight: 800;
 }
 
-.sample {
-  padding: 3px 10px;
-  border-radius: var(--radius-pill);
-  background: var(--yellow-100);
-  color: #8a6100;
-  font-size: 11px;
-  font-weight: 700;
-}
-
-.cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .empty {
   display: flex;
   flex-direction: column;
