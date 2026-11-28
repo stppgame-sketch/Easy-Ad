@@ -3,6 +3,9 @@ import AppShell from './components/layout/AppShell';
 import LoginPage from './features/auth/LoginPage';
 import HomePage from './features/home/HomePage';
 import RegionPage from './features/region/RegionPage';
+import AdDetailPage from './features/ads/AdDetailPage';
+import AdEditPage from './features/ads/AdEditPage';
+import MyAdsPage from './features/ads/MyAdsPage';
 import WritePage from './features/ads/WritePage';
 import AlertsPage from './features/notifications/AlertsPage';
 import MyPage from './features/profile/MyPage';
@@ -20,9 +23,12 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="region" element={<RegionPage />} />
         <Route path="write" element={<WritePage />} />
+        <Route path="ads/:id" element={<AdDetailPage />} />
+        <Route path="ads/:id/edit" element={<AdEditPage />} />
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="my" element={<MyPage />} />
         <Route path="my/edit" element={<ProfileEditPage />} />
+        <Route path="my/ads" element={<MyAdsPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>

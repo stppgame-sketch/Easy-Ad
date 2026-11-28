@@ -1,0 +1,307 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { supabase } from '../../lib/supabase';
+import { categoryByDbId, dbIdFromCategory } from '../home/data/categories';
+import { regionLabel } from '../region/regionLabel';
+import type {
+  AdDetail,
+  AdInput,
+  AdStatus,
+  AdSummary,
+  AdType,
+  AdTypeFilter,
+  CategoryId,
+} from '../../types/ad';
+import type { RegionScope } from '../../types/region';
+import { BUCKET } from './imageUtils';
+import type { ImageExt, PreparedPhoto } from './imageUtils';
+
+export const PAGE_SIZE = 12; // 한 번에 불러오는 광고 수
+
+export interface AdFilters {
+  scope: RegionScope | null;
+  type: AdTypeFilter;
+  category: CategoryId | null;
+  keyword: string;
+}
+
+export interface AdPage {
+  items: AdSummary[];
+  hasMore: boolean;
+}
+
+interface ImageRow {
+  path: string;
+  thumb_path?: string | null;
+  sort_order: number;
+}
+
+interface AdRow {
+  id: string;
+  author_id: string;
+  title: string;
+  region_name: string | null;
+  type: AdType;
+  category_id: number;
+  created_at: string;
+  status: AdStatus;
+  ad_images?: ImageRow[] | null;
+}
+
+interface DetailRow extends AdRow {
+  body: string;
+  contact: string | null;
+}
+
+const SUMMARY_COLUMNS =
+  'id, author_id, title, region_name, type, category_id, created_at, status, ad_images(path, thumb_path, sort_order)';
+
+function toSummary(row: AdRow): AdSummary {
+  const first = row.ad_images?.[0];
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    title: row.title,
+    regionName: row.region_name ?? '',
+    type: row.type,
+    categoryId: row.category_id,
+    createdAt: row.created_at,
+    status: row.status,
+    thumbPath: first ? (first.thumb_path ?? first.path) : null,
+  };
+}
+
+function friendly(error: { code?: string }): string {
+  if (error.code === '42501') {
+    return '권한이 없어요. 로그인 상태나 계정 상태를 확인해 주세요.';
+  }
+  if (error.code === '23514') return '입력한 내용이 규칙에 맞지 않아요.';
+  if (error.code === '23503') return '선택한 지역이나 분류가 올바르지 않아요.';
+  return '저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+
+const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
+
+// 광고 목록 (최신순). before 는 "이 시각보다 오래된 광고"를 이어서 불러올 때 사용합니다.
+export async function fetchAdFeed(
+  filters: AdFilters,
+  before: string | null,
+): Promise<AdPage | null> {
+  if (!supabase) return null;
+
+  let query = supabase.from('ads').select(SUMMARY_COLUMNS).eq('status', 'active');
+
+  if (filters.scope) {
+    const column =
+      filters.scope.level === 1
+        ? 'sido_code'
+        : filters.scope.level === 2
+          ? 'sigungu_code'
+          : 'region_code';
+    query = query.eq(column, filters.scope.code);
+  }
+  if (filters.type !== 'all') query = query.eq('type', filters.type);
+  if (filters.category) {
+    query = query.eq('category_id', dbIdFromCategory(filters.category));
+  }
+  const keyword = filters.keyword.trim();
+  if (keyword.length >= 2) query = query.ilike('title', `%${escapeLike(keyword)}%`);
+  if (before) query = query.lt('created_at', before);
+
+  const { data, error } = await query
+    .order('created_at', { ascending: false })
+    .order('sort_order', { referencedTable: 'ad_images', ascending: true })
+    .limit(1, { referencedTable: 'ad_images' })
+    .limit(PAGE_SIZE + 1);
+
+  if (error || !data) return null;
+  const rows = data as AdRow[];
+  return {
+    items: rows.slice(0, PAGE_SIZE).map(toSummary),
+    hasMore: rows.length > PAGE_SIZE,
+  };
+}
+
+// 내가 올린 광고 (숨김 처리된 것 포함, 최신 50개)
+export async function fetchMyAds(userId: string): Promise<AdSummary[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('ads')
+    .select(SUMMARY_COLUMNS)
+    .eq('author_id', userId)
+    .order('created_at', { ascending: false })
+    .order('sort_order', { referencedTable: 'ad_images', ascending: true })
+    .limit(1, { referencedTable: 'ad_images' })
+    .limit(50);
+  if (error || !data) return null;
+  return (data as AdRow[]).map(toSummary);
+}
+
+// 광고 1건 상세. 없거나 볼 수 없으면 null
+export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
+  if (!supabase) return null;
+  const client = supabase;
+  const { data, error } = await client
+    .from('ads')
+    .select(
+      'id, author_id, type, category_id, region_name, title, body, contact, status, created_at, ad_images(path, sort_order)',
+    )
+    .eq('id', adId)
+    .order('sort_order', { referencedTable: 'ad_images', ascending: true })
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as DetailRow;
+
+  // 작성자 닉네임은 공개용 보기(public_profiles)에서만 읽습니다.
+  const { data: author } = await client
+    .from('public_profiles')
+    .select('nickname')
+    .eq('id', row.author_id)
+    .maybeSingle();
+
+  return {
+    id: row.id,
+    authorId: row.author_id,
+    authorNickname: author?.nickname ?? null,
+    type: row.type,
+    categoryId: row.category_id,
+    regionName: row.region_name ?? '',
+    title: row.title,
+    body: row.body,
+    contact: row.contact,
+    createdAt: row.created_at,
+    status: row.status,
+    images: (row.ad_images ?? []).map((image) => image.path),
+  };
+}
+
+async function uploadOne(
+  client: SupabaseClient,
+  path: string,
+  blob: Blob,
+): Promise<void> {
+  const { error } = await client.storage.from(BUCKET).upload(path, blob, {
+    contentType: blob.type,
+    cacheControl: '31536000', // 파일 이름이 광고마다 달라서 1년 보관해도 안전
+    upsert: false,
+  });
+  if (error) throw error;
+}
+
+// 광고 등록: 글 저장 → 사진 올리기 → 사진 정보 저장. 중간에 실패하면 모두 취소합니다.
+export async function createAd(
+  userId: string,
+  input: AdInput,
+  photos: PreparedPhoto[],
+): Promise<{ id: string } | { error: string }> {
+  if (!supabase) return { error: '서버 연결 정보가 없어요.' };
+  const client = supabase;
+
+  const { sido, sigungu, dong } = input.region;
+  if (!sigungu) return { error: '지역을 시/군/구 이상까지 선택해 주세요.' };
+
+  const contact = input.contact.trim();
+  const { data, error } = await client
+    .from('ads')
+    .insert({
+      author_id: userId,
+      type: input.type,
+      category_id: dbIdFromCategory(input.category),
+      sido_code: sido.code,
+      sigungu_code: sigungu.code,
+      region_code: (dong ?? sigungu).code,
+      region_name: regionLabel(input.region),
+      title: input.title.trim(),
+      body: input.body.trim(),
+      contact: contact === '' ? null : contact,
+    })
+    .select('id')
+    .single();
+  if (error || !data) return { error: friendly(error ?? {}) };
+  const adId = String(data.id);
+
+  const uploaded: string[] = [];
+  try {
+    const rows: { ad_id: string; path: string; thumb_path: string; sort_order: number }[] = [];
+    for (let i = 0; i < photos.length; i += 1) {
+      const photo = photos[i];
+      const ext: ImageExt = photo.ext;
+      const mainPath = `${userId}/${adId}/${i}.${ext}`;
+      const thumbPath = `${userId}/${adId}/${i}_t.${ext}`;
+      await uploadOne(client, mainPath, photo.main);
+      uploaded.push(mainPath);
+      await uploadOne(client, thumbPath, photo.thumb);
+      uploaded.push(thumbPath);
+      rows.push({ ad_id: adId, path: mainPath, thumb_path: thumbPath, sort_order: i });
+    }
+    if (rows.length > 0) {
+      const { error: imageError } = await client.from('ad_images').insert(rows);
+      if (imageError) throw imageError;
+    }
+    return { id: adId };
+  } catch {
+    if (uploaded.length > 0) await client.storage.from(BUCKET).remove(uploaded);
+    await client.from('ads').delete().eq('id', adId);
+    return {
+      error: '사진을 올리지 못해서 광고 등록을 취소했어요. 잠시 후 다시 시도해 주세요.',
+    };
+  }
+}
+
+export interface AdTextFields {
+  type: AdType;
+  category: CategoryId;
+  title: string;
+  body: string;
+  contact: string;
+}
+
+// 광고 수정: 바뀐 항목만 서버에 보냅니다. 바뀐 게 없으면 요청하지 않습니다.
+export async function updateAd(
+  adId: string,
+  original: AdDetail,
+  next: AdTextFields,
+): Promise<{ error: string | null; changed: boolean }> {
+  if (!supabase) return { error: '서버 연결 정보가 없어요.', changed: false };
+
+  const changes: Record<string, unknown> = {};
+  const title = next.title.trim();
+  const body = next.body.trim();
+  const contact = next.contact.trim() === '' ? null : next.contact.trim();
+
+  if (next.type !== original.type) changes.type = next.type;
+  if (dbIdFromCategory(next.category) !== original.categoryId) {
+    changes.category_id = dbIdFromCategory(next.category);
+  }
+  if (title !== original.title) changes.title = title;
+  if (body !== original.body) changes.body = body;
+  if (contact !== (original.contact ?? null)) changes.contact = contact;
+
+  if (Object.keys(changes).length === 0) return { error: null, changed: false };
+
+  const { error } = await supabase.from('ads').update(changes).eq('id', adId);
+  if (error) return { error: friendly(error), changed: false };
+  return { error: null, changed: true };
+}
+
+// 광고 삭제: 글을 지운 뒤 사진 파일도 함께 지웁니다.
+export async function deleteAd(adId: string): Promise<string | null> {
+  if (!supabase) return '서버 연결 정보가 없어요.';
+  const client = supabase;
+
+  const { data: images } = await client
+    .from('ad_images')
+    .select('path, thumb_path')
+    .eq('ad_id', adId);
+  const paths = ((images ?? []) as ImageRow[]).flatMap((row) =>
+    row.thumb_path ? [row.path, row.thumb_path] : [row.path],
+  );
+
+  const { error } = await client.from('ads').delete().eq('id', adId);
+  if (error) return friendly(error);
+
+  if (paths.length > 0) await client.storage.from(BUCKET).remove(paths);
+  return null;
+}
+
+// 화면 표시용: DB 카테고리 번호 → 이름
+export const categoryLabel = (dbId: number): string => categoryByDbId(dbId).label;

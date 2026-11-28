@@ -1,3 +1,27 @@
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 16px 8px;
+  padding: 0 14px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink-faint);
+}
+
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 15px;
+  color: var(--ink);
+}
+
 .list {
   padding: 16px 16px 0;
 }
@@ -14,6 +38,34 @@
   font-weight: 800;
 }
 
+.notice {
+  padding: 20px 0;
+  font-size: 14px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.more {
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--blue-700);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.more:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 .empty {
   display: flex;
   flex-direction: column;
@@ -27,11 +79,14 @@
   text-align: center;
 }
 
-.emptyCta {
+.emptyCta,
+.retry {
   padding: 10px 18px;
+  border: 0;
   border-radius: var(--radius-pill);
   background: var(--blue-600);
   color: #fff;
+  font-size: 14px;
   font-weight: 800;
   text-decoration: none;
 }

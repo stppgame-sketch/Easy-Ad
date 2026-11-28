@@ -67,6 +67,10 @@ export default function ProfileCard({ user }: ProfileCardProps) {
         </ul>
       )}
 
+      <Link to="/my/ads" className={styles.manage}>
+        내 광고 관리
+      </Link>
+
       <div className={styles.actions}>
         <Link to="/my/edit" className={styles.edit}>
           프로필 수정

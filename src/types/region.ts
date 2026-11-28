@@ -12,3 +12,9 @@ export interface RegionSelection {
 }
 
 export type RegionLevel = 1 | 2 | 3;
+
+// 광고를 걸러 볼 때 쓰는 지역 범위 (어느 단계의 어떤 코드인지)
+export interface RegionScope {
+  level: RegionLevel;
+  code: string;
+}

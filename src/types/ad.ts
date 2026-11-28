@@ -1,7 +1,11 @@
+import type { RegionSelection } from './region';
+
 // 광고 작성자 구분: 개인 / 소상공인 / 기업
 export type AdType = 'personal' | 'business' | 'company';
 
 export type AdTypeFilter = AdType | 'all';
+
+export type AdStatus = 'active' | 'hidden';
 
 export type CategoryId =
   | 'food'
@@ -13,12 +17,41 @@ export type CategoryId =
   | 'hobby'
   | 'etc';
 
-export interface Ad {
+// 목록에 보여주는 광고 한 건 (가볍게 필요한 항목만)
+export interface AdSummary {
   id: string;
+  authorId: string;
   title: string;
-  region: string;
-  timeAgo: string;
-  likes: number;
+  regionName: string;
+  type: AdType;
+  categoryId: number; // DB 카테고리 번호
+  createdAt: string;
+  status: AdStatus;
+  thumbPath: string | null; // 첫 번째 사진의 작은 이미지 경로
+}
+
+// 상세 화면용
+export interface AdDetail {
+  id: string;
+  authorId: string;
+  authorNickname: string | null;
+  type: AdType;
+  categoryId: number;
+  regionName: string;
+  title: string;
+  body: string;
+  contact: string | null;
+  createdAt: string;
+  status: AdStatus;
+  images: string[]; // 큰 사진 경로 (순서대로)
+}
+
+// 새 광고를 만들 때 보내는 값
+export interface AdInput {
   type: AdType;
   category: CategoryId;
+  title: string;
+  body: string;
+  contact: string;
+  region: RegionSelection;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import Icon from '../../components/ui/Icon';
 import type {
   RegionLevel,
@@ -57,6 +57,7 @@ function useRegionList(parentCode: string | null | undefined): ListState {
 
 export default function RegionPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { selection, setSelection } = useRegion();
 
   const [sido, setSido] = useState<RegionPick | null>(selection?.sido ?? null);
@@ -102,7 +103,10 @@ export default function RegionPage() {
         }
       : null;
     setSelection(next);
-    navigate('/');
+    // ?next=/write 처럼 돌아갈 곳이 있으면 그곳으로, 없으면 홈으로 이동합니다.
+    // (이 앱 안의 주소만 허용합니다.)
+    const back = params.get('next');
+    navigate(back && back.startsWith('/') && !back.startsWith('//') ? back : '/');
   }
 
   const preview = regionLabel(

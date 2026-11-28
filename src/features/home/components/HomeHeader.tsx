@@ -4,8 +4,13 @@ import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
 import styles from './HomeHeader.module.css';
 
-// 상단 영역: 지역 선택 + 검색(준비 중) + 알림
-export default function HomeHeader() {
+interface HomeHeaderProps {
+  searchOpen: boolean;
+  onToggleSearch: () => void;
+}
+
+// 상단 영역: 지역 선택 + 검색 + 알림
+export default function HomeHeader({ searchOpen, onToggleSearch }: HomeHeaderProps) {
   const { selection } = useRegion();
 
   return (
@@ -19,8 +24,9 @@ export default function HomeHeader() {
         <button
           type="button"
           className={styles.iconButton}
-          aria-label="검색 (준비 중)"
-          disabled
+          aria-label="검색"
+          aria-pressed={searchOpen}
+          onClick={onToggleSearch}
         >
           <Icon name="search" size={22} />
         </button>
