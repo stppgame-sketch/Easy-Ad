@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
 import Mascot from '../../components/ui/Mascot';
 import { signOut } from '../auth/authApi';
+import { CATEGORIES } from '../home/data/categories';
 import { supabase } from '../../lib/supabase';
 import styles from './ProfileCard.module.css';
 
@@ -9,14 +11,19 @@ interface ProfileCardProps {
   user: User;
 }
 
+interface CardProfile {
+  nickname: string;
+  interests: string[];
+}
+
 const PROVIDER_LABELS: Record<string, string> = {
   google: '구글',
   kakao: '카카오',
 };
 
-// 로그인한 사용자의 간단한 프로필 카드 (닉네임 수정은 다음 단계에서 추가)
+// 로그인한 사용자의 프로필 카드
 export default function ProfileCard({ user }: ProfileCardProps) {
-  const [nickname, setNickname] = useState<string | null>(null);
+  const [profile, setProfile] = useState<CardProfile | null>(null);
   const userId = user.id;
 
   useEffect(() => {
@@ -24,11 +31,13 @@ export default function ProfileCard({ user }: ProfileCardProps) {
     let active = true;
     supabase
       .from('profiles')
-      .select('nickname')
+      .select('nickname, interests')
       .eq('id', userId)
       .maybeSingle()
       .then(({ data }) => {
-        if (active) setNickname(data?.nickname ?? null);
+        if (active && data) {
+          setProfile({ nickname: data.nickname, interests: data.interests ?? [] });
+        }
       });
     return () => {
       active = false;
@@ -36,17 +45,36 @@ export default function ProfileCard({ user }: ProfileCardProps) {
   }, [userId]);
 
   const provider = String(user.app_metadata?.provider ?? '');
+  const labels = (profile?.interests ?? [])
+    .map((id) => CATEGORIES.find((category) => category.id === id)?.label)
+    .filter((label): label is string => Boolean(label));
 
   return (
     <section className={styles.card} aria-label="내 프로필">
       <Mascot size={88} />
-      <p className={styles.nickname}>{nickname ?? '불러오는 중…'}</p>
+      <p className={styles.nickname}>{profile?.nickname ?? '불러오는 중…'}</p>
       <p className={styles.provider}>
         {PROVIDER_LABELS[provider] ?? '소셜'} 계정으로 로그인했어요
       </p>
-      <button type="button" className={styles.logout} onClick={() => signOut()}>
-        로그아웃
-      </button>
+
+      {labels.length > 0 && (
+        <ul className={styles.tags} aria-label="관심 분야">
+          {labels.map((label) => (
+            <li key={label} className={styles.tag}>
+              {label}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className={styles.actions}>
+        <Link to="/my/edit" className={styles.edit}>
+          프로필 수정
+        </Link>
+        <button type="button" className={styles.logout} onClick={() => signOut()}>
+          로그아웃
+        </button>
+      </div>
     </section>
   );
 }

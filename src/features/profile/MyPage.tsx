@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import Mascot from '../../components/ui/Mascot';
 import { env } from '../../lib/env';
 import { useAuth } from '../auth/AuthContext';
-import ConnectionCheck from './ConnectionCheck';
 import ProfileCard from './ProfileCard';
 import styles from './MyPage.module.css';
 
@@ -33,7 +32,6 @@ export default function MyPage() {
         )}
       </section>
 
-      <ConnectionCheck />
       <p className={styles.version}>앱 버전 {env.appVersion}</p>
     </>
   );

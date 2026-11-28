@@ -6,6 +6,7 @@ import RegionPage from './features/region/RegionPage';
 import WritePage from './features/ads/WritePage';
 import AlertsPage from './features/notifications/AlertsPage';
 import MyPage from './features/profile/MyPage';
+import ProfileEditPage from './features/profile/ProfileEditPage';
 
 // 화면 주소(경로)와 화면을 연결하는 곳입니다.
 // 새 화면이 생기면 여기에 한 줄만 추가합니다.
@@ -21,6 +22,7 @@ export default function App() {
         <Route path="write" element={<WritePage />} />
         <Route path="alerts" element={<AlertsPage />} />
         <Route path="my" element={<MyPage />} />
+        <Route path="my/edit" element={<ProfileEditPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>
