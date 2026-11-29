@@ -6,7 +6,7 @@ export async function fetchMyProfile(userId: string): Promise<MyProfile | null> 
   if (!supabase) return null;
   const { data, error } = await supabase
     .from('profiles')
-    .select('nickname, name, interests')
+    .select('nickname, name, interests, avatar_config')
     .eq('id', userId)
     .maybeSingle();
   if (error || !data) return null;
@@ -14,6 +14,7 @@ export async function fetchMyProfile(userId: string): Promise<MyProfile | null> 
     nickname: data.nickname,
     name: data.name ?? '',
     interests: data.interests ?? [],
+    avatarConfig: data.avatar_config,
   };
 }
 

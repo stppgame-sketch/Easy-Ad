@@ -202,6 +202,11 @@ export default function AdForm({
         )}
       </div>
 
+      <div className={styles.field}>
+        <span className={styles.label}>위치 (선택)</span>
+        <LocationPicker value={location} onChange={setLocation} title={values.title} />
+      </div>
+
       <label className={styles.field}>
         <span className={styles.label}>제목</span>
         <input
@@ -241,11 +246,6 @@ export default function AdForm({
         />
         <span className={styles.hint}>입력하면 누구에게나 공개돼요.</span>
       </label>
-
-      <div className={styles.field}>
-        <span className={styles.label}>위치 (선택)</span>
-        <LocationPicker value={location} onChange={setLocation} title={values.title} />
-      </div>
 
       {mode === 'create' && (
         <div className={styles.field}>

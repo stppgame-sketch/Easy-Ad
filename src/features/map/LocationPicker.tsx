@@ -17,7 +17,7 @@ interface LocationPickerProps {
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
 export default function LocationPicker({ value, onChange, title }: LocationPickerProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[] | null>(null);
   const [searching, setSearching] = useState(false);

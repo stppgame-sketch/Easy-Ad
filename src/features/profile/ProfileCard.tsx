@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { User } from '@supabase/supabase-js';
-import Mascot from '../../components/ui/Mascot';
+import UserAvatar from '../avatar/UserAvatar';
 import { signOut } from '../auth/authApi';
 import { CATEGORIES } from '../home/data/categories';
 import { supabase } from '../../lib/supabase';
@@ -14,6 +14,7 @@ interface ProfileCardProps {
 interface CardProfile {
   nickname: string;
   interests: string[];
+  avatarConfig: unknown;
 }
 
 const PROVIDER_LABELS: Record<string, string> = {
@@ -31,12 +32,16 @@ export default function ProfileCard({ user }: ProfileCardProps) {
     let active = true;
     supabase
       .from('profiles')
-      .select('nickname, interests')
+      .select('nickname, interests, avatar_config')
       .eq('id', userId)
       .maybeSingle()
       .then(({ data }) => {
         if (active && data) {
-          setProfile({ nickname: data.nickname, interests: data.interests ?? [] });
+          setProfile({
+            nickname: data.nickname,
+            interests: data.interests ?? [],
+            avatarConfig: data.avatar_config,
+          });
         }
       });
     return () => {
@@ -51,7 +56,7 @@ export default function ProfileCard({ user }: ProfileCardProps) {
 
   return (
     <section className={styles.card} aria-label="내 프로필">
-      <Mascot size={88} />
+      <UserAvatar avatar={profile?.avatarConfig} variant="full" size={150} />
       <p className={styles.nickname}>{profile?.nickname ?? '불러오는 중…'}</p>
       <p className={styles.provider}>
         {PROVIDER_LABELS[provider] ?? '소셜'} 계정으로 로그인했어요
@@ -67,6 +72,9 @@ export default function ProfileCard({ user }: ProfileCardProps) {
         </ul>
       )}
 
+      <Link to="/my/avatar" className={styles.manage}>
+        아바타 꾸미기
+      </Link>
       <Link to="/my/ads" className={styles.manage}>
         내 광고 관리
       </Link>

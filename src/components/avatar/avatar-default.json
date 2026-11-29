@@ -1,0 +1,12 @@
+{
+  "skin": "ivory",
+  "hair": "black",
+  "outfit": "cream",
+  "eyes": "sparkle",
+  "mouth": "open",
+  "accessory": "none",
+  "blush": true,
+  "gender": "boy",
+  "version": 1,
+  "renderer": "anyone-ad-svg"
+}

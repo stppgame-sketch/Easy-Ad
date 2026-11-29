@@ -195,3 +195,9 @@
   font-size: 14px;
   font-weight: 800;
 }
+
+.author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

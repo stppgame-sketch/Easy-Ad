@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
 import { AD_TYPE_LABELS } from './constants';
@@ -104,7 +105,10 @@ export default function AdDetailPage() {
         <p className={styles.meta}>
           <span>{ad.regionName}</span>
           <span>{formatTimeAgo(ad.createdAt)}</span>
-          <span>{ad.authorNickname ?? '알 수 없음'}</span>
+          <span className={styles.author}>
+            <UserAvatar avatar={ad.authorAvatar} size={24} />
+            {ad.authorNickname ?? '알 수 없음'}
+          </span>
         </p>
         <p className={styles.body}>{ad.body}</p>
 

@@ -1,0 +1,95 @@
+import { useEffect, useState } from 'react';
+import { Link, Navigate } from 'react-router-dom';
+import AvatarMaker from '../../components/avatar/AvatarMaker';
+import type { AvatarConfig } from '../../components/avatar/AvatarMaker';
+import { useAuth } from '../auth/AuthContext';
+import { fetchMyAvatar, saveMyAvatar } from './avatarApi';
+import { normalizeAvatar } from './avatarConfig';
+import styles from './AvatarEditPage.module.css';
+
+type LoadState = 'loading' | 'ready' | 'error';
+interface Notice {
+  kind: 'info' | 'ok' | 'error';
+  text: string;
+}
+
+export default function AvatarEditPage() {
+  const { user, loading } = useAuth();
+  const userId = user?.id;
+
+  const [state, setState] = useState<LoadState>('loading');
+  const [initial, setInitial] = useState<AvatarConfig | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<Notice | null>(null);
+
+  // 화면을 열 때 저장된 아바타를 한 번 불러옵니다. (새로고침·재로그인 후에도 복원)
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    fetchMyAvatar(userId).then((result) => {
+      if (!active) return;
+      if (result.status === 'error') {
+        setState('error');
+        return;
+      }
+      setInitial(normalizeAvatar(result.raw));
+      setState('ready');
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
+
+  // 저장 성공 안내는 잠시 뒤 사라집니다.
+  useEffect(() => {
+    if (notice?.kind !== 'ok') return;
+    const timer = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  if (loading) return <p className={styles.info}>확인 중…</p>;
+  if (!user) return <Navigate to="/login" replace />;
+
+  async function handleSave(avatar: AvatarConfig) {
+    if (!userId || saving) return;
+    setSaving(true);
+    setNotice({ kind: 'info', text: '저장하는 중…' });
+    const error = await saveMyAvatar(userId, avatar);
+    setSaving(false);
+    setNotice(
+      error
+        ? { kind: 'error', text: error }
+        : { kind: 'ok', text: '아바타를 저장했어요!' },
+    );
+  }
+
+  return (
+    <section className={styles.page}>
+      <div className={styles.head}>
+        <Link to="/my" className={styles.back} aria-label="마이로 돌아가기">
+          ←
+        </Link>
+        <h1 className={styles.title}>아바타 꾸미기</h1>
+      </div>
+
+      {state === 'loading' && <p className={styles.info}>내 아바타를 불러오는 중…</p>}
+      {state === 'error' && (
+        <p className={styles.info}>
+          아바타를 불러오지 못했어요. 새로고침하거나 다시 로그인해 주세요.
+        </p>
+      )}
+
+      {state === 'ready' && initial && (
+        <div className={styles.maker}>
+          <AvatarMaker initialAvatar={initial} onSave={handleSave} />
+        </div>
+      )}
+
+      {notice && (
+        <p className={`${styles.toast} ${styles[notice.kind]}`} role="status" aria-live="polite">
+          {notice.text}
+        </p>
+      )}
+    </section>
+  );
+}

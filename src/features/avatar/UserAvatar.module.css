@@ -1,0 +1,18 @@
+.circle {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--sky-100);
+  vertical-align: middle;
+}
+
+.crop {
+  position: absolute;
+  display: block;
+}
+
+.crop svg {
+  display: block;
+}

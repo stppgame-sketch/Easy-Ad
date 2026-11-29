@@ -36,6 +36,7 @@ export interface AdDetail {
   id: string;
   authorId: string;
   authorNickname: string | null;
+  authorAvatar: unknown; // 작성자가 저장한 아바타 설정 (없으면 기본 마스코트)
   type: AdType;
   categoryId: number;
   regionName: string;

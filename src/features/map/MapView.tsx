@@ -16,17 +16,20 @@ interface MapViewProps {
 }
 
 type Status = 'loading' | 'ready' | 'error';
+type MapLibreLib = (typeof import('./maplibreLoader'))['default'];
 
 export default function MapView({ mode, value, myLocation = null, onChange }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
-  const libRef = useRef<typeof import('./maplibreLoader') | null>(null);
+  const libRef = useRef<MapLibreLib | null>(null);
   const markerRef = useRef<Marker | null>(null);
   const dotRef = useRef<Marker | null>(null);
   const onChangeRef = useRef(onChange);
   const lastEmitted = useRef<LatLng | null>(null);
   const initialValue = useRef(value);
   const [status, setStatus] = useState<Status>('loading');
+  const [errorText, setErrorText] = useState('');
+  const [warning, setWarning] = useState('');
 
   const lat = value?.lat;
   const lng = value?.lng;
@@ -43,7 +46,7 @@ export default function MapView({ mode, value, myLocation = null, onChange }: Ma
 
     (async () => {
       try {
-        const lib = await import('./maplibreLoader');
+        const lib = (await import('./maplibreLoader')).default;
         if (disposed || !containerRef.current) return;
         libRef.current = lib;
 
@@ -75,10 +78,20 @@ export default function MapView({ mode, value, myLocation = null, onChange }: Ma
           });
         }
 
+        // 지도 서버에서 일부를 못 받았을 때 화면 구석에 알려 줍니다. (원인 확인용)
+        map.on('error', (event) => {
+          const text = event.error?.message ?? '';
+          if (text && !disposed) setWarning(text.slice(0, 120));
+        });
+
         mapRef.current = map;
         setStatus('ready');
-      } catch {
-        if (!disposed) setStatus('error');
+      } catch (error) {
+        console.error('지도를 만들지 못했어요', error);
+        if (!disposed) {
+          setErrorText(error instanceof Error ? error.message : String(error));
+          setStatus('error');
+        }
       }
     })();
 
@@ -157,9 +170,11 @@ export default function MapView({ mode, value, myLocation = null, onChange }: Ma
       {status === 'loading' && <p className={styles.overlay}>지도를 불러오는 중…</p>}
       {status === 'error' && (
         <p className={styles.overlay}>
-          이 기기에서는 지도를 표시할 수 없어요. 아래 버튼으로 다른 지도 앱에서 확인해 주세요.
+          지도를 불러오지 못했어요. 아래 버튼으로 다른 지도 앱에서 확인해 주세요.
+          {errorText && <small className={styles.reason}>원인: {errorText}</small>}
         </p>
       )}
+      {warning && status === 'ready' && <p className={styles.warning}>{warning}</p>}
     </div>
   );
 }

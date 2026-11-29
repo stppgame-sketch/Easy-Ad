@@ -158,7 +158,7 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
   // 작성자 닉네임은 공개용 보기(public_profiles)에서만 읽습니다.
   const { data: author } = await client
     .from('public_profiles')
-    .select('nickname')
+    .select('nickname, avatar_config')
     .eq('id', row.author_id)
     .maybeSingle();
 
@@ -166,6 +166,7 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
     id: row.id,
     authorId: row.author_id,
     authorNickname: author?.nickname ?? null,
+    authorAvatar: author?.avatar_config ?? null,
     type: row.type,
     categoryId: row.category_id,
     regionName: row.region_name ?? '',

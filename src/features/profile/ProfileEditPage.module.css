@@ -127,3 +127,19 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+.avatarRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatarLink {
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: var(--blue-100);
+  color: var(--blue-700);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: none;
+}

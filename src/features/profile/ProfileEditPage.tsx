@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { CATEGORIES } from '../home/data/categories';
 import { fetchMyProfile, updateMyProfile } from './profileApi';
@@ -91,7 +92,7 @@ export default function ProfileEditPage() {
       setNotice({ kind: 'error', text: error });
       return;
     }
-    setOriginal({ nickname: nextNickname, name: nextName, interests });
+    setOriginal({ ...original, nickname: nextNickname, name: nextName, interests });
     setNickname(nextNickname);
     setName(nextName);
     setNotice({ kind: 'ok', text: '저장했어요!' });
@@ -113,6 +114,13 @@ export default function ProfileEditPage() {
 
       {loadState === 'ready' && (
         <form className={styles.form} onSubmit={handleSave}>
+          <div className={styles.avatarRow}>
+            <UserAvatar avatar={original?.avatarConfig} size={64} />
+            <Link to="/my/avatar" className={styles.avatarLink}>
+              아바타 꾸미기
+            </Link>
+          </div>
+
           <label className={styles.field}>
             <span className={styles.label}>닉네임</span>
             <input

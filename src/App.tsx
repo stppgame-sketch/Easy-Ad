@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import AppShell from './components/layout/AppShell';
 import LoginPage from './features/auth/LoginPage';
+import AvatarEditPage from './features/avatar/AvatarEditPage';
 import HomePage from './features/home/HomePage';
 import RegionPage from './features/region/RegionPage';
 import AdDetailPage from './features/ads/AdDetailPage';
@@ -29,6 +30,7 @@ export default function App() {
         <Route path="my" element={<MyPage />} />
         <Route path="my/edit" element={<ProfileEditPage />} />
         <Route path="my/ads" element={<MyAdsPage />} />
+        <Route path="my/avatar" element={<AvatarEditPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
     </Routes>

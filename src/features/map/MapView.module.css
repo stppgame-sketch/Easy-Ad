@@ -31,3 +31,25 @@
   background: #1a73e8;
   box-shadow: 0 0 0 6px rgba(26, 115, 232, 0.25);
 }
+
+.reason {
+  display: block;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--ink-faint);
+  word-break: break-all;
+}
+
+.warning {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  right: 56px;
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 11px;
+  color: #b3261e;
+  word-break: break-all;
+}
