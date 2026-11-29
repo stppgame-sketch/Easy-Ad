@@ -173,3 +173,25 @@
   font-weight: 700;
   color: #b3261e;
 }
+
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--blue-50);
+  font-size: 14px;
+  word-break: keep-all;
+}
+
+.mapToggle {
+  padding: 11px 16px;
+  border: 1px solid var(--blue-500);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--blue-700);
+  font-size: 14px;
+  font-weight: 800;
+}

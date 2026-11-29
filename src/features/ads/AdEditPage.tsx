@@ -46,6 +46,7 @@ export default function AdEditPage() {
       title: values.title,
       body: values.body,
       contact: values.contact,
+      location: values.location,
     });
     if (result.error) return result.error;
     navigate(`/ads/${original.id}`, { replace: true });
@@ -63,6 +64,11 @@ export default function AdEditPage() {
       <AdForm
         mode="edit"
         regionText={original.regionName}
+        initialLocation={
+          original.lat !== null && original.lng !== null
+            ? { lat: original.lat, lng: original.lng, addressText: original.addressText ?? '' }
+            : null
+        }
         initial={{
           type: original.type,
           category: categoryByDbId(original.categoryId).id,

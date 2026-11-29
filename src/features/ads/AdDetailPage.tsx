@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
 import { AD_TYPE_LABELS } from './constants';
+import MapLinks from '../map/MapLinks';
+import MapView from '../map/MapView';
 import { deleteAd, fetchAdDetail } from './adsApi';
 import { formatTimeAgo } from './formatTime';
 import { imageUrl } from './imageUtils';
@@ -22,6 +24,12 @@ export default function AdDetailPage() {
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [mapOpen, setMapOpen] = useState(false);
+
+  const point = useMemo(
+    () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
+    [ad],
+  );
 
   useEffect(() => {
     let active = true;
@@ -110,6 +118,26 @@ export default function AdDetailPage() {
             ) : (
               <span>{ad.contact}</span>
             )}
+          </div>
+        )}
+
+        {point && ad && (
+          <div className={styles.place}>
+            <span className={styles.contactLabel}>위치</span>
+            {ad.addressText && <span>{ad.addressText}</span>}
+            {mapOpen ? (
+              <MapView mode="view" value={point} />
+            ) : (
+              <button type="button" className={styles.mapToggle} onClick={() => setMapOpen(true)}>
+                지도 보기
+              </button>
+            )}
+            <MapLinks
+              lat={point.lat}
+              lng={point.lng}
+              name={ad.title}
+              query={ad.addressText || ad.title}
+            />
           </div>
         )}
 

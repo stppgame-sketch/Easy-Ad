@@ -1,6 +1,6 @@
 # 모두의 광고 (Easy-Ad)
 
-누구나 무료로 올리는 지역 기반 광고 앱. 현재 버전: **v0.6.0**
+누구나 무료로 올리는 지역 기반 광고 앱. 현재 버전: **v0.7.0**
 
 ## 작업 방식 (코드를 직접 만지지 않는 방식)
 
@@ -47,6 +47,7 @@ src/
 |---|---|
 | `VITE_SUPABASE_URL` | Supabase 프로젝트 주소 (Project URL) |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable(공개용) 키 (`sb_publishable_...`) |
+| `VITE_MAP_STYLE_URL` | (선택) 지도 스타일 주소. 비우면 OpenFreeMap 기본값. 자세한 내용은 docs/map.md |
 
 ## 비밀정보 규칙
 

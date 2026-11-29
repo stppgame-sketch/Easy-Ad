@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../home/data/categories';
+import LocationPicker from '../../map/LocationPicker';
 import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
 import { validateAdText } from '../adValidation';
@@ -13,6 +14,7 @@ import {
 } from '../constants';
 import type { PreparedPhoto } from '../imageUtils';
 import type { AdType, CategoryId } from '../../../types/ad';
+import type { LocationValue } from '../../../types/map';
 import type { RegionSelection } from '../../../types/region';
 import PhotoPicker from './PhotoPicker';
 import styles from './AdForm.module.css';
@@ -24,6 +26,7 @@ export interface AdFormValues {
   body: string;
   contact: string;
   region: RegionSelection | null;
+  location: LocationValue | null;
 }
 
 interface TextValues {
@@ -37,6 +40,7 @@ interface TextValues {
 interface AdFormProps {
   mode: 'create' | 'edit';
   initial?: TextValues;
+  initialLocation?: LocationValue | null;
   regionText?: string; // 수정 화면에서는 지역을 바꿀 수 없어 이름만 보여줍니다.
   submitLabel: string;
   onSubmit: (values: AdFormValues, photos: PreparedPhoto[]) => Promise<string | null>;
@@ -82,6 +86,7 @@ function clearDraft() {
 export default function AdForm({
   mode,
   initial,
+  initialLocation = null,
   regionText,
   submitLabel,
   onSubmit,
@@ -91,6 +96,7 @@ export default function AdForm({
     initial ?? (mode === 'create' ? loadDraft() : EMPTY),
   );
   const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
+  const [location, setLocation] = useState<LocationValue | null>(initialLocation);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -132,6 +138,7 @@ export default function AdForm({
         body: values.body,
         contact: values.contact,
         region: mode === 'create' ? selection : null,
+        location,
       },
       photos,
     );
@@ -234,6 +241,11 @@ export default function AdForm({
         />
         <span className={styles.hint}>입력하면 누구에게나 공개돼요.</span>
       </label>
+
+      <div className={styles.field}>
+        <span className={styles.label}>위치 (선택)</span>
+        <LocationPicker value={location} onChange={setLocation} title={values.title} />
+      </div>
 
       {mode === 'create' && (
         <div className={styles.field}>

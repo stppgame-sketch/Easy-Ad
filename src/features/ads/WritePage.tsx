@@ -29,6 +29,7 @@ export default function WritePage() {
         body: values.body,
         contact: values.contact,
         region: values.region,
+        location: values.location,
       },
       photos,
     );

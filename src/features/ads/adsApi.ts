@@ -11,6 +11,7 @@ import type {
   AdTypeFilter,
   CategoryId,
 } from '../../types/ad';
+import type { LocationValue } from '../../types/map';
 import type { RegionScope } from '../../types/region';
 import { BUCKET } from './imageUtils';
 import type { ImageExt, PreparedPhoto } from './imageUtils';
@@ -50,6 +51,9 @@ interface AdRow {
 interface DetailRow extends AdRow {
   body: string;
   contact: string | null;
+  lat: number | null;
+  lng: number | null;
+  address_text: string | null;
 }
 
 const SUMMARY_COLUMNS =
@@ -143,7 +147,7 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
   const { data, error } = await client
     .from('ads')
     .select(
-      'id, author_id, type, category_id, region_name, title, body, contact, status, created_at, ad_images(path, sort_order)',
+      'id, author_id, type, category_id, region_name, title, body, contact, lat, lng, address_text, status, created_at, ad_images(path, sort_order)',
     )
     .eq('id', adId)
     .order('sort_order', { referencedTable: 'ad_images', ascending: true })
@@ -168,6 +172,9 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
     title: row.title,
     body: row.body,
     contact: row.contact,
+    lat: row.lat ?? null,
+    lng: row.lng ?? null,
+    addressText: row.address_text ?? null,
     createdAt: row.created_at,
     status: row.status,
     images: (row.ad_images ?? []).map((image) => image.path),
@@ -213,6 +220,9 @@ export async function createAd(
       title: input.title.trim(),
       body: input.body.trim(),
       contact: contact === '' ? null : contact,
+      lat: input.location?.lat ?? null,
+      lng: input.location?.lng ?? null,
+      address_text: input.location?.addressText.trim() || null,
     })
     .select('id')
     .single();
@@ -253,6 +263,7 @@ export interface AdTextFields {
   title: string;
   body: string;
   contact: string;
+  location: LocationValue | null;
 }
 
 // 광고 수정: 바뀐 항목만 서버에 보냅니다. 바뀐 게 없으면 요청하지 않습니다.
@@ -275,6 +286,14 @@ export async function updateAd(
   if (title !== original.title) changes.title = title;
   if (body !== original.body) changes.body = body;
   if (contact !== (original.contact ?? null)) changes.contact = contact;
+
+  // 위치: 지도에서 바꿨을 때만 보냅니다. (좌표 2개는 항상 같이 바뀝니다)
+  const nextLat = next.location ? next.location.lat : null;
+  const nextLng = next.location ? next.location.lng : null;
+  const nextAddress = next.location ? next.location.addressText.trim() || null : null;
+  if (nextLat !== (original.lat ?? null)) changes.lat = nextLat;
+  if (nextLng !== (original.lng ?? null)) changes.lng = nextLng;
+  if (nextAddress !== (original.addressText ?? null)) changes.address_text = nextAddress;
 
   if (Object.keys(changes).length === 0) return { error: null, changed: false };
 

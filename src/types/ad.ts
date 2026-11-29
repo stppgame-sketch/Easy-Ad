@@ -1,3 +1,4 @@
+import type { LocationValue } from './map';
 import type { RegionSelection } from './region';
 
 // 광고 작성자 구분: 개인 / 소상공인 / 기업
@@ -41,6 +42,9 @@ export interface AdDetail {
   title: string;
   body: string;
   contact: string | null;
+  lat: number | null;
+  lng: number | null;
+  addressText: string | null;
   createdAt: string;
   status: AdStatus;
   images: string[]; // 큰 사진 경로 (순서대로)
@@ -54,4 +58,5 @@ export interface AdInput {
   body: string;
   contact: string;
   region: RegionSelection;
+  location: LocationValue | null;
 }
