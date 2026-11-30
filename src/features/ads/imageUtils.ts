@@ -3,7 +3,7 @@ import { env } from '../../lib/env';
 export const BUCKET = 'ad-images';
 
 const MAIN_MAX_SIDE = 1280; // 큰 사진: 긴 변 최대 1280px
-const THUMB_MAX_SIDE = 360; // 작은 사진(목록용): 긴 변 최대 360px
+const THUMB_MAX_SIDE = 640; // 목록용 사진: 긴 변 최대 640px (홈 화면에서 크게 보여주기 위함)
 const MAX_ORIGINAL_BYTES = 20 * 1024 * 1024; // 원본 20MB 초과 금지
 const MAX_MAIN_BYTES = 900 * 1024; // 압축 후 900KB 이하 (서버 한도 1MB)
 

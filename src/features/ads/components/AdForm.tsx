@@ -1,17 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../home/data/categories';
 import LocationPicker from '../../map/LocationPicker';
 import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
+import { useAdDraft } from '../AdDraftContext';
+import type { AdDraft } from '../AdDraftContext';
 import { validateAdText } from '../adValidation';
-import {
-  AD_TYPE_OPTIONS,
-  BODY_MAX,
-  CONTACT_MAX,
-  TITLE_MAX,
-} from '../constants';
+import { AD_TYPE_OPTIONS, BODY_MAX, CONTACT_MAX, TITLE_MAX } from '../constants';
 import type { PreparedPhoto } from '../imageUtils';
 import type { AdType, CategoryId } from '../../../types/ad';
 import type { LocationValue } from '../../../types/map';
@@ -46,42 +43,7 @@ interface AdFormProps {
   onSubmit: (values: AdFormValues, photos: PreparedPhoto[]) => Promise<string | null>;
 }
 
-const DRAFT_KEY = 'modu-ad:ad-draft:v1';
-const EMPTY: TextValues = { type: 'personal', category: null, title: '', body: '', contact: '' };
-
-// 지역 선택 화면에 다녀와도 쓰던 글이 사라지지 않도록 이 탭에 임시 저장합니다.
-function loadDraft(): TextValues {
-  try {
-    const raw = window.sessionStorage.getItem(DRAFT_KEY);
-    if (!raw) return EMPTY;
-    const parsed = JSON.parse(raw) as Partial<TextValues>;
-    return {
-      type: parsed.type ?? EMPTY.type,
-      category: parsed.category ?? null,
-      title: typeof parsed.title === 'string' ? parsed.title : '',
-      body: typeof parsed.body === 'string' ? parsed.body : '',
-      contact: typeof parsed.contact === 'string' ? parsed.contact : '',
-    };
-  } catch {
-    return EMPTY;
-  }
-}
-
-function saveDraft(values: TextValues) {
-  try {
-    window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values));
-  } catch {
-    // 저장하지 못해도 입력은 계속 가능합니다.
-  }
-}
-
-function clearDraft() {
-  try {
-    window.sessionStorage.removeItem(DRAFT_KEY);
-  } catch {
-    // 무시
-  }
-}
+const EMPTY_TEXT: TextValues = { type: 'personal', category: null, title: '', body: '', contact: '' };
 
 export default function AdForm({
   mode,
@@ -92,37 +54,36 @@ export default function AdForm({
   onSubmit,
 }: AdFormProps) {
   const { selection } = useRegion();
-  const [values, setValues] = useState<TextValues>(() =>
-    initial ?? (mode === 'create' ? loadDraft() : EMPTY),
-  );
-  const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
-  const [location, setLocation] = useState<LocationValue | null>(initialLocation);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const isCreate = mode === 'create';
 
-  useEffect(() => {
-    if (mode === 'create') saveDraft(values);
-  }, [mode, values]);
+  // 등록 화면: 앱 전체의 임시 보관소를 사용 → 지역 선택 화면에 다녀와도 글·사진·위치가 그대로 남습니다.
+  // 수정 화면: 이 화면 안에서만 상태를 가집니다.
+  const { draft, update: updateDraft } = useAdDraft();
+  const [local, setLocal] = useState<AdDraft>({
+    ...EMPTY_TEXT,
+    ...(initial ?? {}),
+    location: initialLocation,
+    photos: [],
+  });
+  const form: AdDraft = isCreate ? draft : local;
 
-  function update<K extends keyof TextValues>(key: K, value: TextValues[K]) {
-    setValues((current) => ({ ...current, [key]: value }));
+  function patch(change: Partial<AdDraft>) {
+    if (isCreate) updateDraft(change);
+    else setLocal((current) => ({ ...current, ...change }));
   }
 
-  const hasRegion = Boolean(selection?.sigungu);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (submitting) return;
 
-    if (!values.category) {
+    if (!form.category) {
       setError('카테고리를 선택해 주세요.');
       return;
     }
-    if (mode === 'create' && !hasRegion) {
-      setError('지역을 시/군/구 이상까지 선택해 주세요.');
-      return;
-    }
-    const problem = validateAdText(values.title, values.body, values.contact);
+    const problem = validateAdText(form.title, form.body, form.contact);
     if (problem) {
       setError(problem);
       return;
@@ -132,23 +93,19 @@ export default function AdForm({
     setSubmitting(true);
     const message = await onSubmit(
       {
-        type: values.type,
-        category: values.category,
-        title: values.title,
-        body: values.body,
-        contact: values.contact,
-        region: mode === 'create' ? selection : null,
-        location,
+        type: form.type,
+        category: form.category,
+        title: form.title,
+        body: form.body,
+        contact: form.contact,
+        region: isCreate ? selection : null,
+        location: form.location,
       },
-      photos,
+      form.photos,
     );
     setSubmitting(false);
 
-    if (message) {
-      setError(message);
-      return;
-    }
-    if (mode === 'create') clearDraft();
+    if (message) setError(message);
   }
 
   return (
@@ -161,8 +118,8 @@ export default function AdForm({
               key={option.id}
               type="button"
               className={styles.chip}
-              aria-pressed={values.type === option.id}
-              onClick={() => update('type', option.id)}
+              aria-pressed={form.type === option.id}
+              onClick={() => patch({ type: option.id })}
             >
               {option.label}
             </button>
@@ -178,8 +135,8 @@ export default function AdForm({
               key={category.id}
               type="button"
               className={styles.chip}
-              aria-pressed={values.category === category.id}
-              onClick={() => update('category', category.id)}
+              aria-pressed={form.category === category.id}
+              onClick={() => patch({ category: category.id })}
             >
               {category.label}
             </button>
@@ -188,31 +145,37 @@ export default function AdForm({
       </fieldset>
 
       <div className={styles.field}>
-        <span className={styles.label}>지역</span>
-        {mode === 'create' ? (
+        <span className={styles.label}>지역 (선택)</span>
+        {isCreate ? (
           <Link to="/region?next=/write" className={styles.regionButton}>
-            {hasRegion ? regionLabel(selection) : '지역 선택하기'}
+            {selection ? regionLabel(selection) : '선택 안 함 (전국)'}
             <span aria-hidden="true">›</span>
           </Link>
         ) : (
           <p className={styles.fixed}>{regionText}</p>
         )}
-        {mode === 'edit' && (
-          <span className={styles.hint}>지역을 바꾸려면 광고를 새로 올려 주세요.</span>
-        )}
+        <span className={styles.hint}>
+          {isCreate
+            ? '시/군/구까지 고르지 않아도 올릴 수 있어요. 지역을 고르면 그 동네 사람들에게 더 잘 보여요. 쓰던 내용은 그대로 유지돼요.'
+            : '지역을 바꾸려면 광고를 새로 올려 주세요.'}
+        </span>
       </div>
 
       <div className={styles.field}>
         <span className={styles.label}>위치 (선택)</span>
-        <LocationPicker value={location} onChange={setLocation} title={values.title} />
+        <LocationPicker
+          value={form.location}
+          onChange={(next) => patch({ location: next })}
+          title={form.title}
+        />
       </div>
 
       <label className={styles.field}>
         <span className={styles.label}>제목</span>
         <input
           className={styles.input}
-          value={values.title}
-          onChange={(e) => update('title', e.target.value)}
+          value={form.title}
+          onChange={(e) => patch({ title: e.target.value })}
           maxLength={TITLE_MAX}
           placeholder="무엇을 광고하나요?"
           autoComplete="off"
@@ -223,14 +186,14 @@ export default function AdForm({
         <span className={styles.label}>내용</span>
         <textarea
           className={styles.textarea}
-          value={values.body}
-          onChange={(e) => update('body', e.target.value)}
+          value={form.body}
+          onChange={(e) => patch({ body: e.target.value })}
           maxLength={BODY_MAX}
           rows={8}
           placeholder="자세한 내용을 적어 주세요."
         />
         <span className={styles.hint}>
-          {values.body.length}/{BODY_MAX}
+          {form.body.length}/{BODY_MAX}
         </span>
       </label>
 
@@ -238,8 +201,8 @@ export default function AdForm({
         <span className={styles.label}>연락처 (선택)</span>
         <input
           className={styles.input}
-          value={values.contact}
-          onChange={(e) => update('contact', e.target.value)}
+          value={form.contact}
+          onChange={(e) => patch({ contact: e.target.value })}
           maxLength={CONTACT_MAX}
           placeholder="전화번호나 오픈채팅 주소"
           autoComplete="off"
@@ -247,10 +210,14 @@ export default function AdForm({
         <span className={styles.hint}>입력하면 누구에게나 공개돼요.</span>
       </label>
 
-      {mode === 'create' && (
+      {isCreate && (
         <div className={styles.field}>
           <span className={styles.label}>사진 (선택)</span>
-          <PhotoPicker photos={photos} onChange={setPhotos} disabled={submitting} />
+          <PhotoPicker
+            photos={form.photos}
+            onChange={(next) => patch({ photos: next })}
+            disabled={submitting}
+          />
         </div>
       )}
 

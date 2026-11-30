@@ -40,6 +40,7 @@ interface AdRow {
   id: string;
   author_id: string;
   title: string;
+  body?: string | null;
   region_name: string | null;
   type: AdType;
   category_id: number;
@@ -57,7 +58,7 @@ interface DetailRow extends AdRow {
 }
 
 const SUMMARY_COLUMNS =
-  'id, author_id, title, region_name, type, category_id, created_at, status, ad_images(path, thumb_path, sort_order)';
+  'id, author_id, title, body, region_name, type, category_id, created_at, status, ad_images(path, thumb_path, sort_order)';
 
 function toSummary(row: AdRow): AdSummary {
   const first = row.ad_images?.[0];
@@ -71,7 +72,51 @@ function toSummary(row: AdRow): AdSummary {
     createdAt: row.created_at,
     status: row.status,
     thumbPath: first ? (first.thumb_path ?? first.path) : null,
+    excerpt: (row.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
   };
+}
+
+// ---- 작성자 정보 (닉네임·아바타) ----
+// 광고 목록에 작성자 아바타를 보여주기 위해, 한 페이지(12개)당 1번만 묶어서 요청합니다.
+// 같은 작성자는 1분 동안 저장해 둔 값을 써서 불필요한 요청을 줄입니다.
+export interface AuthorInfo {
+  nickname: string | null;
+  avatar: unknown;
+}
+
+const authorCache = new Map<string, { at: number; info: AuthorInfo }>();
+const AUTHOR_TTL_MS = 60_000;
+
+// 내 아바타를 바꾼 직후에는 저장해 둔 값을 비웁니다.
+export function clearAuthorCache(): void {
+  authorCache.clear();
+}
+
+export async function fetchAuthors(ids: string[]): Promise<Map<string, AuthorInfo>> {
+  const result = new Map<string, AuthorInfo>();
+  if (!supabase || ids.length === 0) return result;
+
+  const now = Date.now();
+  const missing: string[] = [];
+  for (const id of new Set(ids)) {
+    const hit = authorCache.get(id);
+    if (hit && now - hit.at < AUTHOR_TTL_MS) result.set(id, hit.info);
+    else missing.push(id);
+  }
+
+  if (missing.length > 0) {
+    const { data } = await supabase
+      .from('public_profiles')
+      .select('id, nickname, avatar_config')
+      .in('id', missing);
+    const rows = (data ?? []) as { id: string; nickname: string | null; avatar_config: unknown }[];
+    for (const row of rows) {
+      const info: AuthorInfo = { nickname: row.nickname, avatar: row.avatar_config };
+      authorCache.set(row.id, { at: now, info });
+      result.set(row.id, info);
+    }
+  }
+  return result;
 }
 
 function friendly(error: { code?: string }): string {
@@ -119,8 +164,14 @@ export async function fetchAdFeed(
 
   if (error || !data) return null;
   const rows = data as AdRow[];
+  const items = rows.slice(0, PAGE_SIZE).map(toSummary);
+  const authors = await fetchAuthors(items.map((item) => item.authorId));
   return {
-    items: rows.slice(0, PAGE_SIZE).map(toSummary),
+    items: items.map((item) => ({
+      ...item,
+      authorNickname: authors.get(item.authorId)?.nickname ?? null,
+      authorAvatar: authors.get(item.authorId)?.avatar ?? null,
+    })),
     hasMore: rows.length > PAGE_SIZE,
   };
 }
@@ -204,8 +255,9 @@ export async function createAd(
   if (!supabase) return { error: '서버 연결 정보가 없어요.' };
   const client = supabase;
 
-  const { sido, sigungu, dong } = input.region;
-  if (!sigungu) return { error: '지역을 시/군/구 이상까지 선택해 주세요.' };
+  // 지역은 선택 사항입니다. 고른 만큼(시도 / 시군구 / 읍면동)만 저장하고, 안 골랐으면 비워 둡니다.
+  const region = input.region;
+  const regionCode = region ? (region.dong ?? region.sigungu ?? region.sido).code : null;
 
   const contact = input.contact.trim();
   const { data, error } = await client
@@ -214,10 +266,10 @@ export async function createAd(
       author_id: userId,
       type: input.type,
       category_id: dbIdFromCategory(input.category),
-      sido_code: sido.code,
-      sigungu_code: sigungu.code,
-      region_code: (dong ?? sigungu).code,
-      region_name: regionLabel(input.region),
+      sido_code: region?.sido.code ?? null,
+      sigungu_code: region?.sigungu?.code ?? null,
+      region_code: regionCode,
+      region_name: regionLabel(region),
       title: input.title.trim(),
       body: input.body.trim(),
       contact: contact === '' ? null : contact,

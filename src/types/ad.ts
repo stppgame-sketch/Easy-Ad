@@ -28,7 +28,10 @@ export interface AdSummary {
   categoryId: number; // DB 카테고리 번호
   createdAt: string;
   status: AdStatus;
-  thumbPath: string | null; // 첫 번째 사진의 작은 이미지 경로
+  thumbPath: string | null; // 첫 번째 사진(목록용 크기) 경로
+  excerpt: string; // 소개글 앞부분
+  authorNickname?: string | null; // 홈 목록에서 작성자 표시용
+  authorAvatar?: unknown;
 }
 
 // 상세 화면용
@@ -58,6 +61,6 @@ export interface AdInput {
   title: string;
   body: string;
   contact: string;
-  region: RegionSelection;
+  region: RegionSelection | null; // 지역은 선택 사항 (없으면 전국)
   location: LocationValue | null;
 }

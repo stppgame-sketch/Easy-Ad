@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { MAX_PHOTOS } from '../constants';
 import { preparePhoto } from '../imageUtils';
@@ -14,21 +14,11 @@ interface PhotoPickerProps {
 // 사진 고르기: 고른 즉시 기기에서 줄여 두고, 등록할 때 줄인 사진만 올립니다.
 export default function PhotoPicker({ photos, onChange, disabled }: PhotoPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const photosRef = useRef(photos);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  useEffect(() => {
-    photosRef.current = photos;
-  }, [photos]);
-
-  // 화면을 벗어날 때 미리보기용 임시 주소를 정리합니다.
-  useEffect(
-    () => () => {
-      photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.previewUrl));
-    },
-    [],
-  );
+  // 미리보기용 임시 주소는 사진을 지울 때와 등록을 마쳤을 때(임시 보관소)에 정리합니다.
+  // 지역 선택 화면에 다녀와도 사진이 그대로 남도록, 화면을 벗어날 때는 정리하지 않습니다.
 
   async function handleFiles(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);

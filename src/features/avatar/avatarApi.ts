@@ -1,6 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import type { AvatarConfig } from '../../components/avatar/AvatarMaker';
-import { toStoredAvatar } from './avatarConfig';
+import { clearAuthorCache } from '../ads/adsApi';
+import { AVATAR_RENDERER, toStoredAvatar } from './avatarConfig';
 
 export type AvatarLoad = { status: 'ok'; raw: unknown } | { status: 'error' };
 
@@ -28,7 +29,7 @@ export async function saveMyAvatar(
     .from('profiles')
     .update({ avatar_config: toStoredAvatar(avatar) })
     .eq('id', userId)
-    .select('id');
+    .select('avatar_config');
 
   if (error) {
     if (error.code === '23514') return '아바타 값이 규칙에 맞지 않아요.';
@@ -37,5 +38,11 @@ export async function saveMyAvatar(
   if (!data || data.length === 0) {
     return '내 프로필을 찾지 못했어요. 다시 로그인해 주세요.';
   }
+  // 저장 직후 DB 가 돌려준 값으로 실제 저장 여부를 확인합니다.
+  const saved = data[0]?.avatar_config as { renderer?: string } | null;
+  if (saved?.renderer !== AVATAR_RENDERER) {
+    return '저장 결과를 확인하지 못했어요. 다시 시도해 주세요.';
+  }
+  clearAuthorCache(); // 광고 목록의 작성자 아바타에도 바로 반영되도록
   return null;
 }

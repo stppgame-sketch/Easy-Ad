@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import AvatarMaker from '../../components/avatar/AvatarMaker';
 import type { AvatarConfig } from '../../components/avatar/AvatarMaker';
 import { useAuth } from '../auth/AuthContext';
+import { providerLabel } from '../auth/providerLabel';
 import { fetchMyAvatar, saveMyAvatar } from './avatarApi';
 import { normalizeAvatar } from './avatarConfig';
 import styles from './AvatarEditPage.module.css';
@@ -71,6 +72,11 @@ export default function AvatarEditPage() {
         </Link>
         <h1 className={styles.title}>아바타 꾸미기</h1>
       </div>
+
+      <p className={styles.account}>
+        {(user.identities ?? []).map((i) => providerLabel(i.provider)).join('·') || '소셜'} 계정에 저장돼요.
+        구글과 카카오로 따로 로그인하면 서로 다른 계정이라 아바타가 따로 저장돼요. (마이 화면에서 로그인을 연결할 수 있어요)
+      </p>
 
       {state === 'loading' && <p className={styles.info}>내 아바타를 불러오는 중…</p>}
       {state === 'error' && (

@@ -74,3 +74,39 @@
   font-weight: 800;
   text-decoration: none;
 }
+
+.linkBox {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--blue-50);
+}
+
+.linkHint {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  word-break: keep-all;
+}
+
+.linkButton {
+  padding: 10px 14px;
+  border: 1px solid var(--blue-500);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--blue-700);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.linkError {
+  font-size: 12px;
+  font-weight: 700;
+  color: #b3261e;
+  word-break: keep-all;
+}

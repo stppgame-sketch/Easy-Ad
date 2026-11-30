@@ -26,3 +26,28 @@ export async function signOut(): Promise<void> {
   if (!supabase) return;
   await supabase.auth.signOut();
 }
+
+// 지금 로그인한 계정에 다른 로그인 방식(구글/카카오)을 연결합니다.
+// 연결하면 어느 쪽으로 로그인해도 같은 계정(같은 프로필·아바타·광고)이 열립니다.
+// 문제가 있을 때만 안내 문구를 돌려줍니다. (성공하면 브라우저가 해당 로그인 화면으로 이동)
+export async function linkSocial(provider: SocialProvider): Promise<string | null> {
+  if (!supabase) return '서버 연결 정보가 없어서 연결할 수 없어요.';
+
+  const { error } = await supabase.auth.linkIdentity({
+    provider,
+    options: {
+      redirectTo: `${window.location.origin}/my`,
+      ...(provider === 'kakao' ? { scopes: 'profile_nickname profile_image' } : {}),
+    },
+  });
+  if (!error) return null;
+
+  const text = error.message.toLowerCase();
+  if (text.includes('manual linking')) {
+    return '아직 Supabase에서 "계정 연결" 기능이 꺼져 있어요. 설정에서 켜 주세요.';
+  }
+  if (text.includes('already')) {
+    return '이미 다른 계정에 연결된 로그인이에요. 그 계정으로 따로 가입되어 있어서 합칠 수 없어요.';
+  }
+  return '연결하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}

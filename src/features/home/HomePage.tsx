@@ -1,15 +1,15 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../../components/ui/Icon';
-import { useDebouncedValue } from '../../lib/useDebouncedValue';
 import { isSupabaseConfigured } from '../../lib/env';
+import { useDebouncedValue } from '../../lib/useDebouncedValue';
+import { useOnVisible } from '../../lib/useOnVisible';
 import { useAdFeed } from '../ads/useAdFeed';
 import { useRegion } from '../region/RegionContext';
 import { regionScope } from '../region/regionLabel';
-import AdCard from './components/AdCard';
 import AdTypeTabs from './components/AdTypeTabs';
-import CategoryGrid from './components/CategoryGrid';
-import HeroBanner from './components/HeroBanner';
+import CategoryChips from './components/CategoryChips';
+import FeedCard from './components/FeedCard';
 import HomeHeader from './components/HomeHeader';
 import type { AdTypeFilter, CategoryId } from '../../types/ad';
 import styles from './HomePage.module.css';
@@ -31,7 +31,16 @@ export default function HomePage() {
     keyword,
   });
 
-  const filtered = type !== 'all' || category !== null || keyword.length >= 2 || selection !== null;
+  // 목록 맨 아래 표시가 화면 근처에 오면 다음 광고를 자동으로 불러옵니다.
+  const endRef = useRef<HTMLDivElement>(null);
+  useOnVisible(
+    endRef,
+    feed.loadMore,
+    feed.status === 'ready' && feed.hasMore && !feed.loadingMore,
+  );
+
+  const filtered =
+    type !== 'all' || category !== null || keyword.length >= 2 || selection !== null;
 
   return (
     <>
@@ -55,14 +64,9 @@ export default function HomePage() {
       )}
 
       <AdTypeTabs value={type} onChange={setType} />
-      <HeroBanner />
-      <CategoryGrid value={category} onChange={setCategory} />
+      <CategoryChips value={category} onChange={setCategory} />
 
       <section className={styles.list} aria-label="광고 목록">
-        <div className={styles.listHead}>
-          <h2 className={styles.listTitle}>우리 동네 광고</h2>
-        </div>
-
         {!isSupabaseConfigured && (
           <p className={styles.notice}>서버 연결 정보가 아직 없어요.</p>
         )}
@@ -94,20 +98,18 @@ export default function HomePage() {
         {feed.status === 'ready' && feed.items.length > 0 && (
           <div className={styles.cards}>
             {feed.items.map((ad) => (
-              <AdCard key={ad.id} ad={ad} />
+              <FeedCard key={ad.id} ad={ad} />
             ))}
-            {feed.hasMore && (
-              <button
-                type="button"
-                className={styles.more}
-                onClick={feed.loadMore}
-                disabled={feed.loadingMore}
-              >
-                {feed.loadingMore ? '불러오는 중…' : '더 보기'}
-              </button>
-            )}
           </div>
         )}
+
+        {/* 이 칸이 화면 근처에 오면 다음 광고를 불러옵니다. */}
+        <div ref={endRef} className={styles.end}>
+          {feed.loadingMore && <p className={styles.notice}>불러오는 중…</p>}
+          {feed.status === 'ready' && !feed.hasMore && feed.items.length > 0 && (
+            <p className={styles.notice}>모든 광고를 다 봤어요.</p>
+          )}
+        </div>
       </section>
     </>
   );

@@ -17,6 +17,9 @@ type LoadState = 'loading' | 'ready' | 'missing';
 // 연락처가 http(s) 주소일 때만 눌러서 열 수 있는 링크로 보여줍니다.
 const isWebLink = (text: string) => /^https?:\/\/\S+$/i.test(text);
 
+// 전화번호 모양(숫자, +, -, 공백, 괄호만)이면 눌러서 바로 전화할 수 있게 합니다.
+const isPhone = (text: string) => /^[0-9+\-\s()]{7,20}$/.test(text);
+
 export default function AdDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
@@ -25,7 +28,6 @@ export default function AdDetailPage() {
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [mapOpen, setMapOpen] = useState(false);
 
   const point = useMemo(
     () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
@@ -119,6 +121,8 @@ export default function AdDetailPage() {
               <a href={ad.contact} target="_blank" rel="noopener noreferrer">
                 {ad.contact}
               </a>
+            ) : isPhone(ad.contact) ? (
+              <a href={`tel:${ad.contact.replace(/[^0-9+]/g, '')}`}>{ad.contact}</a>
             ) : (
               <span>{ad.contact}</span>
             )}
@@ -129,13 +133,7 @@ export default function AdDetailPage() {
           <div className={styles.place}>
             <span className={styles.contactLabel}>위치</span>
             {ad.addressText && <span>{ad.addressText}</span>}
-            {mapOpen ? (
-              <MapView mode="view" value={point} />
-            ) : (
-              <button type="button" className={styles.mapToggle} onClick={() => setMapOpen(true)}>
-                지도 보기
-              </button>
-            )}
+            <MapView mode="view" value={point} />
             <MapLinks
               lat={point.lat}
               lng={point.lng}

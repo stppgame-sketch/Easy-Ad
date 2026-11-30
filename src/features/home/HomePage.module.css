@@ -23,19 +23,7 @@
 }
 
 .list {
-  padding: 16px 16px 0;
-}
-
-.listHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.listTitle {
-  font-size: 18px;
-  font-weight: 800;
+  padding: 4px 16px 0;
 }
 
 .notice {
@@ -48,22 +36,11 @@
 .cards {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 18px;
 }
 
-.more {
-  height: 48px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--blue-700);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-.more:disabled {
-  opacity: 0.6;
-  cursor: wait;
+.end {
+  min-height: 24px;
 }
 
 .empty {
