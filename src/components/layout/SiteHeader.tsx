@@ -57,9 +57,7 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
     <header className={styles.header} data-mobile={mobileVisible ? 'on' : 'off'}>
       <div className={styles.inner}>
         <Link to="/" className={styles.logo} aria-label="모두의 광고 홈">
-          <span className={styles.logoMark}>
-            <Icon name="megaphone" size={26} />
-          </span>
+          <img className={styles.logoMark} src="/home/logo.webp" alt="" />
           <span className={styles.logoText}>
             <strong>모두의 광고</strong>
             <small>알리고, 찾고, 연결되는 곳!</small>

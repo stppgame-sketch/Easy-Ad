@@ -115,9 +115,7 @@ export function NearbyCard() {
         </Link>
       </div>
       <div className={styles.nearby}>
-        <span className={styles.mapArt} aria-hidden="true">
-          <Icon name="pin" size={28} />
-        </span>
+        <img className={styles.mapArt} src="/home/map.webp" alt="" aria-hidden="true" loading="lazy" />
         <div>
           <p className={styles.nearbyText}>
             지금, 내 주변의
@@ -196,12 +194,15 @@ export function TopAdsCard({ ads }: { ads: AdSummary[] | null }) {
 export function PromoBanner() {
   return (
     <section className={styles.promo} aria-label="광고 올리기 안내">
-      <p>지금 바로</p>
-      <strong>광고를 올려보세요!</strong>
-      <span>단 1분이면 충분해요!</span>
-      <Link to="/write" className={styles.promoBtn}>
-        광고 등록하기 ›
-      </Link>
+      <img className={styles.promoArt} src="/home/promo.webp" alt="" aria-hidden="true" loading="lazy" />
+      <div className={styles.promoText}>
+        <p>지금 바로</p>
+        <strong>광고를 올려보세요!</strong>
+        <span>단 1분이면 충분해요!</span>
+        <Link to="/write" className={styles.promoBtn}>
+          광고 등록하기 ›
+        </Link>
+      </div>
     </section>
   );
 }

@@ -21,12 +21,10 @@
 }
 
 .icon {
-  display: grid;
-  place-items: center;
   width: 54px;
-  height: 54px;
-  border-radius: 50%;
-  color: var(--blue-700);
+  height: 46px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
 }
 
 .label {
@@ -40,13 +38,15 @@
 @media (min-width: 900px) {
   .row {
     grid-template-columns: repeat(8, 1fr);
-    margin: -44px 24px 0;
-    padding: 20px 12px;
+    width: calc(100% - 48px);
+    max-width: calc(var(--page-max) - 48px);
+    margin: -56px auto 0;
+    padding: 18px 12px 14px;
   }
 
   .icon {
-    width: 64px;
-    height: 64px;
+    width: 72px;
+    height: 62px;
   }
 
   .label {
