@@ -1,7 +1,10 @@
 import { Route, Routes } from 'react-router-dom';
 import AppShell from './components/layout/AppShell';
 import LoginPage from './features/auth/LoginPage';
+import NativeAuthListener from './features/auth/NativeAuthListener';
 import AvatarEditPage from './features/avatar/AvatarEditPage';
+import ExplorePage from './features/explore/ExplorePage';
+import FavoritesPage from './features/favorites/FavoritesPage';
 import HomePage from './features/home/HomePage';
 import RegionPage from './features/region/RegionPage';
 import AdDetailPage from './features/ads/AdDetailPage';
@@ -16,12 +19,16 @@ import ProfileEditPage from './features/profile/ProfileEditPage';
 // 새 화면이 생기면 여기에 한 줄만 추가합니다.
 export default function App() {
   return (
-    <Routes>
+    <>
+      <NativeAuthListener />
+      <Routes>
       {/* 로그인 화면은 하단 메뉴 없이 전체 화면으로 보여줍니다. */}
       <Route path="login" element={<LoginPage />} />
 
       <Route element={<AppShell />}>
         <Route index element={<HomePage />} />
+        <Route path="explore" element={<ExplorePage />} />
+        <Route path="favorites" element={<FavoritesPage />} />
         <Route path="region" element={<RegionPage />} />
         <Route path="write" element={<WritePage />} />
         <Route path="ads/:id" element={<AdDetailPage />} />
@@ -33,6 +40,7 @@ export default function App() {
         <Route path="my/avatar" element={<AvatarEditPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
-    </Routes>
+      </Routes>
+    </>
   );
 }

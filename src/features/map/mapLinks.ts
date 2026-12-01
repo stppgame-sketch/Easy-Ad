@@ -13,9 +13,17 @@ export function googleMapUrl(lat: number, lng: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${lat}%2C${lng}`;
 }
 
-// 네이버 지도: 휴대폰에서는 앱(nmap://)을 먼저 열고, 앱이 없거나 PC 라면 웹 검색 화면으로 이동합니다.
-export function openNaverMap(lat: number, lng: number, name: string, query: string): void {
-  const webUrl = `https://map.naver.com/p/search/${encodeURIComponent(query || name)}`;
+// 네이버 지도: 이름·주소를 "검색"하면 엉뚱한 곳으로 가므로, 위도·경도(좌표)로 그 위치를 직접 엽니다.
+// - 웹(PC·휴대폰 브라우저): https://map.naver.com/?lng=경도&lat=위도&title=이름
+//   (네이버 클라우드 담당자가 안내한 좌표 호출 방식)
+// - 휴대폰: 네이버 지도 앱이 있으면 앱(nmap://place?lat=&lng=&name=&appname=, 네이버 공식)으로 열고,
+//   앱이 없으면 위의 웹 주소로 이동합니다.
+export function naverWebUrl(lat: number, lng: number, name: string): string {
+  return `https://map.naver.com/?lng=${lng}&lat=${lat}&title=${encodeURIComponent(cleanName(name))}`;
+}
+
+export function openNaverMap(lat: number, lng: number, name: string): void {
+  const webUrl = naverWebUrl(lat, lng, name);
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
   if (!isMobile) {

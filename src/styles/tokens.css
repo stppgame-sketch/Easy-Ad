@@ -35,6 +35,7 @@
   --font: 'Pretendard Variable', 'Pretendard', 'Apple SD Gothic Neo',
     'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
 
-  --shell-max: 480px;
+  --shell-max: 480px; /* 로그인 화면 등 좁은 화면의 폭 */
+  --page-max: 1200px; /* 일반 화면의 최대 폭 (PC) */
   --nav-h: 64px;
 }

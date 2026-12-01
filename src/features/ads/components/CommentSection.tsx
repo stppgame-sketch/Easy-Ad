@@ -1,0 +1,134 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import UserAvatar from '../../avatar/UserAvatar';
+import { useAuth } from '../../auth/AuthContext';
+import { addComment, deleteComment, fetchComments } from '../socialApi';
+import type { AdComment } from '../socialApi';
+import { formatTimeAgo } from '../formatTime';
+import styles from './CommentSection.module.css';
+
+interface CommentSectionProps {
+  adId: string;
+  adAuthorId: string;
+  onCountChange: (delta: number) => void; // 댓글이 늘거나 줄면 숫자를 바꿔 달라고 알립니다.
+}
+
+// 광고 상세의 댓글 목록과 댓글 쓰기
+export default function CommentSection({ adId, adAuthorId, onCountChange }: CommentSectionProps) {
+  const { user } = useAuth();
+  const [comments, setComments] = useState<AdComment[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [text, setText] = useState('');
+  const [posting, setPosting] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const list = await fetchComments(adId);
+    if (!list) {
+      setFailed(true);
+      return;
+    }
+    setFailed(false);
+    setComments(list);
+  }, [adId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function handlePost() {
+    if (!user || posting) return;
+    setPosting(true);
+    setMessage(null);
+    const error = await addComment(adId, user.id, text);
+    setPosting(false);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    setText('');
+    onCountChange(1);
+    await load();
+  }
+
+  async function handleDelete(commentId: string) {
+    if (!window.confirm('이 댓글을 삭제할까요?')) return;
+    const error = await deleteComment(commentId);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    onCountChange(-1);
+    await load();
+  }
+
+  return (
+    <section className={styles.box} aria-label="댓글">
+      <h2 className={styles.title}>댓글 {comments?.length ?? 0}</h2>
+
+      {user ? (
+        <div className={styles.write}>
+          <textarea
+            className={styles.input}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            maxLength={500}
+            rows={3}
+            placeholder="댓글을 남겨 보세요. (최대 500자)"
+          />
+          <div className={styles.writeRow}>
+            <span className={styles.count}>{text.length}/500</span>
+            <button
+              type="button"
+              className={styles.post}
+              onClick={handlePost}
+              disabled={posting || text.trim().length === 0}
+            >
+              {posting ? '등록 중…' : '댓글 등록'}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <p className={styles.login}>
+          댓글을 쓰려면 <Link to="/login">로그인</Link>해 주세요.
+        </p>
+      )}
+
+      {message && <p className={styles.error}>{message}</p>}
+      {failed && <p className={styles.empty}>댓글을 불러오지 못했어요.</p>}
+      {!failed && comments === null && <p className={styles.empty}>불러오는 중…</p>}
+      {comments && comments.length === 0 && <p className={styles.empty}>첫 댓글을 남겨 보세요.</p>}
+
+      {comments && comments.length > 0 && (
+        <ul className={styles.list}>
+          {comments.map((comment) => {
+            const canDelete = user?.id === comment.authorId || user?.id === adAuthorId;
+            return (
+              <li key={comment.id} className={styles.item}>
+                <UserAvatar avatar={comment.authorAvatar} size={36} />
+                <div className={styles.content}>
+                  <div className={styles.meta}>
+                    <strong>{comment.authorNickname ?? '알 수 없음'}</strong>
+                    <span>{formatTimeAgo(comment.createdAt)}</span>
+                    {comment.authorId === adAuthorId && <em className={styles.owner}>작성자</em>}
+                  </div>
+                  <p className={styles.body}>{comment.body}</p>
+                </div>
+                {canDelete && (
+                  <button
+                    type="button"
+                    className={styles.delete}
+                    onClick={() => handleDelete(comment.id)}
+                    aria-label="댓글 삭제"
+                  >
+                    삭제
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

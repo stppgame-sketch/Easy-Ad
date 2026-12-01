@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/ui/Icon';
 import UserAvatar from '../../avatar/UserAvatar';
+import AdCounts from '../../ads/components/AdCounts';
 import { AD_TYPE_LABELS } from '../../ads/constants';
 import { formatTimeAgo } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
@@ -49,6 +50,9 @@ export default function FeedCard({ ad }: FeedCardProps) {
           <span className={styles.category}>{category.label}</span>
           <h3 className={styles.title}>{ad.title}</h3>
           {ad.excerpt && <p className={styles.excerpt}>{ad.excerpt}</p>}
+          <div className={styles.counts}>
+            <AdCounts ad={ad} />
+          </div>
         </div>
       </article>
     </Link>

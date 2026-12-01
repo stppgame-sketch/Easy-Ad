@@ -5,11 +5,10 @@ interface MapLinksProps {
   lat: number;
   lng: number;
   name: string; // 지도에 표시할 이름 (광고 제목 등)
-  query: string; // 네이버 검색에 쓸 말 (주소 설명 등)
 }
 
 // 지도 아래의 "네이버지도 / 카카오맵 / 구글지도" 버튼
-export default function MapLinks({ lat, lng, name, query }: MapLinksProps) {
+export default function MapLinks({ lat, lng, name }: MapLinksProps) {
   return (
     <div className={styles.row}>
       <span className={styles.label}>다른 지도에서 보기</span>
@@ -17,7 +16,7 @@ export default function MapLinks({ lat, lng, name, query }: MapLinksProps) {
         <button
           type="button"
           className={`${styles.button} ${styles.naver}`}
-          onClick={() => openNaverMap(lat, lng, name, query)}
+          onClick={() => openNaverMap(lat, lng, name)}
         >
           네이버지도
         </button>

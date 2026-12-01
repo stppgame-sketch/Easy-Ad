@@ -44,5 +44,6 @@ export async function saveMyAvatar(
     return '저장 결과를 확인하지 못했어요. 다시 시도해 주세요.';
   }
   clearAuthorCache(); // 광고 목록의 작성자 아바타에도 바로 반영되도록
+  window.dispatchEvent(new Event('modu-ad:avatar-changed')); // 상단 헤더의 내 아바타도 갱신
   return null;
 }

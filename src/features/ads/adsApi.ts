@@ -18,11 +18,23 @@ import type { ImageExt, PreparedPhoto } from './imageUtils';
 
 export const PAGE_SIZE = 12; // 한 번에 불러오는 광고 수
 
+export type AdSort = 'latest' | 'popular';
+
+// 내 주변 광고를 찾을 때 쓰는 좌표 범위
+export interface Bounds {
+  minLat: number;
+  maxLat: number;
+  minLng: number;
+  maxLng: number;
+}
+
 export interface AdFilters {
   scope: RegionScope | null;
   type: AdTypeFilter;
   category: CategoryId | null;
   keyword: string;
+  sort?: AdSort;
+  bounds?: Bounds | null;
 }
 
 export interface AdPage {
@@ -46,6 +58,9 @@ interface AdRow {
   category_id: number;
   created_at: string;
   status: AdStatus;
+  like_count?: number | null;
+  view_count?: number | null;
+  comment_count?: number | null;
   ad_images?: ImageRow[] | null;
 }
 
@@ -58,7 +73,7 @@ interface DetailRow extends AdRow {
 }
 
 const SUMMARY_COLUMNS =
-  'id, author_id, title, body, region_name, type, category_id, created_at, status, ad_images(path, thumb_path, sort_order)';
+  'id, author_id, title, body, region_name, type, category_id, created_at, status, like_count, view_count, comment_count, ad_images(path, thumb_path, sort_order)';
 
 function toSummary(row: AdRow): AdSummary {
   const first = row.ad_images?.[0];
@@ -73,6 +88,9 @@ function toSummary(row: AdRow): AdSummary {
     status: row.status,
     thumbPath: first ? (first.thumb_path ?? first.path) : null,
     excerpt: (row.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    likeCount: row.like_count ?? 0,
+    viewCount: row.view_count ?? 0,
+    commentCount: row.comment_count ?? 0,
   };
 }
 
@@ -154,10 +172,24 @@ export async function fetchAdFeed(
   }
   const keyword = filters.keyword.trim();
   if (keyword.length >= 2) query = query.ilike('title', `%${escapeLike(keyword)}%`);
-  if (before) query = query.lt('created_at', before);
+  if (filters.bounds) {
+    query = query
+      .gte('lat', filters.bounds.minLat)
+      .lte('lat', filters.bounds.maxLat)
+      .gte('lng', filters.bounds.minLng)
+      .lte('lng', filters.bounds.maxLng);
+  }
+  // 최신순은 "이 시각보다 오래된 것"으로 이어서 불러옵니다. (인기순은 첫 페이지만 사용)
+  const popular = filters.sort === 'popular';
+  if (before && !popular) query = query.lt('created_at', before);
 
-  const { data, error } = await query
-    .order('created_at', { ascending: false })
+  const ordered = popular
+    ? query
+        .order('like_count', { ascending: false })
+        .order('view_count', { ascending: false })
+        .order('created_at', { ascending: false })
+    : query.order('created_at', { ascending: false });
+  const { data, error } = await ordered
     .order('sort_order', { referencedTable: 'ad_images', ascending: true })
     .limit(1, { referencedTable: 'ad_images' })
     .limit(PAGE_SIZE + 1);
@@ -172,7 +204,7 @@ export async function fetchAdFeed(
       authorNickname: authors.get(item.authorId)?.nickname ?? null,
       authorAvatar: authors.get(item.authorId)?.avatar ?? null,
     })),
-    hasMore: rows.length > PAGE_SIZE,
+    hasMore: !popular && rows.length > PAGE_SIZE,
   };
 }
 
@@ -198,7 +230,7 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
   const { data, error } = await client
     .from('ads')
     .select(
-      'id, author_id, type, category_id, region_name, title, body, contact, lat, lng, address_text, status, created_at, ad_images(path, sort_order)',
+      'id, author_id, type, category_id, region_name, title, body, contact, lat, lng, address_text, status, created_at, like_count, view_count, comment_count, ad_images(path, sort_order)',
     )
     .eq('id', adId)
     .order('sort_order', { referencedTable: 'ad_images', ascending: true })
@@ -229,6 +261,9 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
     addressText: row.address_text ?? null,
     createdAt: row.created_at,
     status: row.status,
+    likeCount: row.like_count ?? 0,
+    viewCount: row.view_count ?? 0,
+    commentCount: row.comment_count ?? 0,
     images: (row.ad_images ?? []).map((image) => image.path),
   };
 }
@@ -377,3 +412,50 @@ export async function deleteAd(adId: string): Promise<string | null> {
 
 // 화면 표시용: DB 카테고리 번호 → 이름
 export const categoryLabel = (dbId: number): string => categoryByDbId(dbId).label;
+
+// ---- 홈 화면용: 인기 광고(추천·조회가 많은 순) ----
+// 조건에 맞는 광고를 인기순으로 가져옵니다. 한 번 가져온 결과는 1분 동안 저장해 둡니다.
+let hotCache: { at: number; key: string; items: AdSummary[] } | null = null;
+
+export async function fetchPopularAds(
+  scope: RegionScope | null,
+  limit = 8,
+): Promise<AdSummary[] | null> {
+  const key = `${scope?.level ?? 0}:${scope?.code ?? ''}:${limit}`;
+  if (hotCache && hotCache.key === key && Date.now() - hotCache.at < 60_000) {
+    return hotCache.items;
+  }
+  const page = await fetchAdFeed(
+    { scope, type: 'all', category: null, keyword: '', sort: 'popular' },
+    null,
+  );
+  if (!page) return null;
+  const items = page.items.slice(0, limit);
+  hotCache = { at: Date.now(), key, items };
+  return items;
+}
+
+// ---- 찜(내가 추천한 광고) ----
+export async function fetchLikedAds(userId: string): Promise<AdSummary[] | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('ad_likes')
+    .select(`created_at, ads!inner(${SUMMARY_COLUMNS})`)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error || !data) return null;
+
+  const rows = data as unknown as { ads: AdRow | AdRow[] | null }[];
+  const items = rows
+    .map((row) => (Array.isArray(row.ads) ? row.ads[0] : row.ads))
+    .filter((ad): ad is AdRow => Boolean(ad) && ad?.status === 'active')
+    .map(toSummary);
+
+  const authors = await fetchAuthors(items.map((item) => item.authorId));
+  return items.map((item) => ({
+    ...item,
+    authorNickname: authors.get(item.authorId)?.nickname ?? null,
+    authorAvatar: authors.get(item.authorId)?.avatar ?? null,
+  }));
+}

@@ -1,4 +1,7 @@
 .page {
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 20px 0;
 }
 

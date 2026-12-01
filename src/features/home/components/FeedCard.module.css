@@ -100,3 +100,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
+
+.counts {
+  margin-top: 12px;
+}

@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import Icon from '../../components/ui/Icon';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
-import { AD_TYPE_LABELS } from './constants';
 import MapLinks from '../map/MapLinks';
 import MapView from '../map/MapView';
+import CommentSection from './components/CommentSection';
+import { AD_TYPE_LABELS } from './constants';
 import { deleteAd, fetchAdDetail } from './adsApi';
 import { formatTimeAgo } from './formatTime';
 import { imageUrl } from './imageUtils';
+import { fetchMyLike, registerView, setLike } from './socialApi';
 import type { AdDetail } from '../../types/ad';
 import styles from './AdDetailPage.module.css';
 
@@ -28,6 +31,9 @@ export default function AdDetailPage() {
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [liked, setLiked] = useState(false);
+  const [likeCount, setLikeCount] = useState(0);
+  const [commentCount, setCommentCount] = useState(0);
 
   const point = useMemo(
     () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
@@ -40,11 +46,51 @@ export default function AdDetailPage() {
       if (!active) return;
       setAd(detail);
       setState(detail ? 'ready' : 'missing');
+      if (detail) {
+        setLikeCount(detail.likeCount);
+        setCommentCount(detail.commentCount);
+        void registerView(detail.id); // 조회수는 이 탭에서 광고당 한 번만 올립니다.
+      }
     });
     return () => {
       active = false;
     };
   }, [id]);
+
+  // 내가 이미 추천했는지 확인
+  const userId = user?.id;
+  const adId = ad?.id;
+  useEffect(() => {
+    if (!userId || !adId) {
+      setLiked(false);
+      return;
+    }
+    let active = true;
+    fetchMyLike(adId, userId).then((value) => {
+      if (active) setLiked(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId, adId]);
+
+  async function handleLike() {
+    if (!ad) return;
+    if (!user) {
+      navigate('/login');
+      return;
+    }
+    const next = !liked;
+    // 먼저 화면에 반영하고, 서버 저장이 실패하면 되돌립니다.
+    setLiked(next);
+    setLikeCount((count) => Math.max(0, count + (next ? 1 : -1)));
+    const error = await setLike(ad.id, user.id, next);
+    if (error) {
+      setLiked(!next);
+      setLikeCount((count) => Math.max(0, count + (next ? -1 : 1)));
+      setMessage(error);
+    }
+  }
 
   async function handleDelete() {
     if (!ad || busy) return;
@@ -74,91 +120,113 @@ export default function AdDetailPage() {
 
   const category = categoryByDbId(ad.categoryId);
   const mine = user?.id === ad.authorId;
+  const hasPhotos = ad.images.length > 0;
 
   return (
     <article className={styles.page}>
       <div className={styles.head}>
-        <Link to="/" className={styles.back} aria-label="홈으로">
+        <button type="button" className={styles.back} onClick={() => navigate(-1)} aria-label="뒤로 가기">
           ←
-        </Link>
+        </button>
       </div>
 
-      {ad.images.length > 0 && (
-        <div className={styles.gallery}>
-          {ad.images.map((path, index) => (
-            <img
-              key={path}
-              className={styles.photo}
-              src={imageUrl(path)}
-              alt={`${ad.title} 사진 ${index + 1}`}
-              loading={index === 0 ? 'eager' : 'lazy'}
-            />
-          ))}
-        </div>
-      )}
-
-      <div className={styles.card}>
-        <div className={styles.badges}>
-          <span className={styles.badge}>{AD_TYPE_LABELS[ad.type]}</span>
-          <span className={styles.category}>{category.label}</span>
-          {ad.status === 'hidden' && <span className={styles.hidden}>숨김</span>}
-        </div>
-        <h1 className={styles.title}>{ad.title}</h1>
-        <p className={styles.meta}>
-          <span>{ad.regionName}</span>
-          <span>{formatTimeAgo(ad.createdAt)}</span>
-          <span className={styles.author}>
-            <UserAvatar avatar={ad.authorAvatar} size={24} />
-            {ad.authorNickname ?? '알 수 없음'}
-          </span>
-        </p>
-        <p className={styles.body}>{ad.body}</p>
-
-        {ad.contact && (
-          <div className={styles.contact}>
-            <span className={styles.contactLabel}>연락처</span>
-            {isWebLink(ad.contact) ? (
-              <a href={ad.contact} target="_blank" rel="noopener noreferrer">
-                {ad.contact}
-              </a>
-            ) : isPhone(ad.contact) ? (
-              <a href={`tel:${ad.contact.replace(/[^0-9+]/g, '')}`}>{ad.contact}</a>
-            ) : (
-              <span>{ad.contact}</span>
-            )}
+      <div className={`${styles.layout} ${hasPhotos ? '' : styles.noPhotos}`}>
+        {hasPhotos && (
+          // 사진은 잘리지 않게 원래 비율 그대로, 위에서 아래로 길게 이어서 보여줍니다.
+          <div className={styles.photos}>
+            {ad.images.map((path, index) => (
+              <img
+                key={path}
+                className={styles.photo}
+                src={imageUrl(path)}
+                alt={`${ad.title} 사진 ${index + 1}`}
+                loading={index === 0 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
+            ))}
           </div>
         )}
 
-        {point && ad && (
-          <div className={styles.place}>
-            <span className={styles.contactLabel}>위치</span>
-            {ad.addressText && <span>{ad.addressText}</span>}
-            <MapView mode="view" value={point} />
-            <MapLinks
-              lat={point.lat}
-              lng={point.lng}
-              name={ad.title}
-              query={ad.addressText || ad.title}
-            />
+        <div className={styles.card}>
+          <div className={styles.badges}>
+            <span className={styles.badge}>{AD_TYPE_LABELS[ad.type]}</span>
+            <span className={styles.category}>{category.label}</span>
+            {ad.status === 'hidden' && <span className={styles.hidden}>숨김</span>}
           </div>
-        )}
+          <h1 className={styles.title}>{ad.title}</h1>
+          <p className={styles.meta}>
+            <span>{ad.regionName || '전국'}</span>
+            <span>{formatTimeAgo(ad.createdAt)}</span>
+            <span className={styles.author}>
+              <UserAvatar avatar={ad.authorAvatar} size={24} />
+              {ad.authorNickname ?? '알 수 없음'}
+            </span>
+          </p>
 
-        {mine && (
-          <div className={styles.actions}>
-            <Link to={`/ads/${ad.id}/edit`} className={styles.edit}>
-              수정
-            </Link>
+          <div className={styles.stats}>
             <button
               type="button"
-              className={styles.delete}
-              onClick={handleDelete}
-              disabled={busy}
+              className={`${styles.likeBtn} ${liked ? styles.liked : ''}`}
+              onClick={handleLike}
+              aria-pressed={liked}
             >
-              {busy ? '삭제 중…' : '삭제'}
+              <Icon name={liked ? 'heartFill' : 'heart'} size={20} />
+              추천 {likeCount}
             </button>
+            <span className={styles.stat}>
+              <Icon name="message" size={16} /> 댓글 {commentCount}
+            </span>
+            <span className={styles.stat}>
+              <Icon name="eye" size={16} /> 조회 {ad.viewCount}
+            </span>
           </div>
-        )}
-        {message && <p className={styles.error}>{message}</p>}
+
+          <p className={styles.body}>{ad.body}</p>
+
+          {ad.contact && (
+            <div className={styles.contact}>
+              <span className={styles.contactLabel}>연락처</span>
+              {isWebLink(ad.contact) ? (
+                <a href={ad.contact} target="_blank" rel="noopener noreferrer">
+                  {ad.contact}
+                </a>
+              ) : isPhone(ad.contact) ? (
+                <a href={`tel:${ad.contact.replace(/[^0-9+]/g, '')}`}>{ad.contact}</a>
+              ) : (
+                <span>{ad.contact}</span>
+              )}
+            </div>
+          )}
+
+          {point && (
+            <div className={styles.place}>
+              <span className={styles.contactLabel}>위치</span>
+              {ad.addressText && <span>{ad.addressText}</span>}
+              <MapView mode="view" value={point} />
+              <MapLinks lat={point.lat} lng={point.lng} name={ad.title} />
+            </div>
+          )}
+
+          {mine && (
+            <div className={styles.actions}>
+              <Link to={`/ads/${ad.id}/edit`} className={styles.edit}>
+                수정
+              </Link>
+              <button type="button" className={styles.delete} onClick={handleDelete} disabled={busy}>
+                {busy ? '삭제 중…' : '삭제'}
+              </button>
+            </div>
+          )}
+          {message && <p className={styles.error}>{message}</p>}
+        </div>
+      </div>
+
+      <div className={styles.comments}>
+        <CommentSection
+          adId={ad.id}
+          adAuthorId={ad.authorId}
+          onCountChange={(delta) => setCommentCount((count) => Math.max(0, count + delta))}
+        />
       </div>
     </article>
   );

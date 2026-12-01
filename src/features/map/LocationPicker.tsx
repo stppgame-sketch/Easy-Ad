@@ -213,7 +213,6 @@ export default function LocationPicker({ value, onChange, title }: LocationPicke
             lat={value.lat}
             lng={value.lng}
             name={title || '광고 위치'}
-            query={value.addressText || title}
           />
         </>
       )}

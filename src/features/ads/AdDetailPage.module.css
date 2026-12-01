@@ -1,11 +1,12 @@
 .page {
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 0 0;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 16px 0;
 }
 
 .head {
   display: flex;
   align-items: center;
-  padding: 0 20px;
   margin-bottom: 8px;
 }
 
@@ -15,9 +16,11 @@
   width: 40px;
   height: 40px;
   margin-left: -10px;
+  border: 0;
   border-radius: 50%;
+  background: none;
   font-size: 22px;
-  text-decoration: none;
+  color: inherit;
 }
 
 .info {
@@ -28,7 +31,6 @@
 
 .homeLink {
   display: inline-block;
-  margin: 0 20px;
   padding: 10px 18px;
   border-radius: var(--radius-pill);
   background: var(--blue-100);
@@ -37,27 +39,29 @@
   text-decoration: none;
 }
 
-.gallery {
-  display: flex;
-  gap: 8px;
-  padding: 0 20px 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
+/* 모바일: 사진 → 정보. PC: 왼쪽 사진(세로로 길게), 오른쪽 정보 */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
 }
 
+.photos {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* 사진을 자르지 않고 원래 비율 그대로 폭에 맞춰 보여줍니다. */
 .photo {
-  flex: none;
-  width: 86%;
-  max-width: 420px;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
+  display: block;
+  width: 100%;
+  height: auto;
   border-radius: var(--radius-md);
-  scroll-snap-align: start;
   background: var(--blue-100);
 }
 
 .card {
-  margin: 0 20px;
   padding: 20px;
   background: var(--surface);
   border-radius: var(--radius-lg);
@@ -95,8 +99,8 @@
 }
 
 .title {
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 900;
   line-height: 1.35;
   word-break: keep-all;
 }
@@ -104,25 +108,71 @@
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 12px;
-  margin-top: 6px;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 8px;
   font-size: 13px;
   color: var(--ink-soft);
 }
 
+.author {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.likeBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.liked {
+  border-color: #ff6b8b;
+  background: #fff0f3;
+  color: #e0365b;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  color: var(--ink-faint);
+}
+
 .body {
   margin-top: 16px;
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: 16px;
+  line-height: 1.7;
   white-space: pre-wrap;
   word-break: break-word;
 }
 
-.contact {
+.contact,
+.place {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  margin-top: 18px;
+  gap: 8px;
+  margin-top: 16px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
   background: var(--blue-50);
@@ -134,6 +184,12 @@
   font-size: 12px;
   font-weight: 800;
   color: var(--ink-soft);
+}
+
+.contact a {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--blue-700);
 }
 
 .actions {
@@ -174,30 +230,31 @@
   color: #b3261e;
 }
 
-.place {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--blue-50);
-  font-size: 14px;
-  word-break: keep-all;
+.comments {
+  max-width: 760px;
+  margin-top: 20px;
 }
 
-.mapToggle {
-  padding: 11px 16px;
-  border: 1px solid var(--blue-500);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--blue-700);
-  font-size: 14px;
-  font-weight: 800;
-}
+@media (min-width: 900px) {
+  .page {
+    padding: 20px 24px 0;
+  }
 
-.author {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .layout.noPhotos {
+    grid-template-columns: minmax(0, 720px);
+  }
+
+  /* 사진은 길게 내려가도, 오른쪽 정보 카드는 화면에 붙어서 따라옵니다. */
+  .card {
+    position: sticky;
+    top: 92px;
+    max-height: calc(100dvh - 112px);
+    overflow-y: auto;
+  }
 }

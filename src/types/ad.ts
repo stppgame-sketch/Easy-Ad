@@ -30,6 +30,9 @@ export interface AdSummary {
   status: AdStatus;
   thumbPath: string | null; // 첫 번째 사진(목록용 크기) 경로
   excerpt: string; // 소개글 앞부분
+  likeCount: number; // 추천(하트) 수
+  viewCount: number;
+  commentCount: number;
   authorNickname?: string | null; // 홈 목록에서 작성자 표시용
   authorAvatar?: unknown;
 }
@@ -40,6 +43,9 @@ export interface AdDetail {
   authorId: string;
   authorNickname: string | null;
   authorAvatar: unknown; // 작성자가 저장한 아바타 설정 (없으면 기본 마스코트)
+  likeCount: number;
+  viewCount: number;
+  commentCount: number;
   type: AdType;
   categoryId: number;
   regionName: string;

@@ -12,12 +12,12 @@ interface NavItem {
 
 const LEFT_ITEMS: NavItem[] = [
   { to: '/', label: '홈', icon: 'home', end: true },
-  { to: '/region', label: '지역', icon: 'pin' },
+  { to: '/explore', label: '탐색', icon: 'search' },
 ];
 
 const RIGHT_ITEMS: NavItem[] = [
-  { to: '/alerts', label: '알림', icon: 'bell' },
-  { to: '/my', label: '마이', icon: 'user' },
+  { to: '/favorites', label: '찜', icon: 'heart' },
+  { to: '/my', label: 'MY', icon: 'user' },
 ];
 
 function Item({ to, label, icon, end }: NavItem) {
@@ -29,15 +29,18 @@ function Item({ to, label, icon, end }: NavItem) {
   );
 }
 
-// 하단 메뉴: 홈 · 지역 · (광고 등록) · 알림 · 마이
+// 모바일 하단 메뉴: 홈 · 탐색 · (광고하기) · 찜 · MY  (PC 에서는 상단 메뉴를 쓰므로 숨김)
 export default function BottomNav() {
   return (
     <nav className={styles.nav} aria-label="주 메뉴">
       {LEFT_ITEMS.map((item) => (
         <Item key={item.to} {...item} />
       ))}
-      <NavLink to="/write" className={styles.write} aria-label="광고 등록">
-        <Icon name="plus" size={28} strokeWidth={2.6} />
+      <NavLink to="/write" className={styles.writeWrap} aria-label="광고하기">
+        <span className={styles.write}>
+          <Icon name="plus" size={28} strokeWidth={2.6} />
+        </span>
+        <span className={styles.writeLabel}>광고하기</span>
       </NavLink>
       {RIGHT_ITEMS.map((item) => (
         <Item key={item.to} {...item} />
