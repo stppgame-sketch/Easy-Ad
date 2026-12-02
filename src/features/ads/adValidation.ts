@@ -19,3 +19,11 @@ export function validateAdText(
   }
   return null;
 }
+
+// 장소: 주소나 장소 이름 (필수, 2~200자)
+export function validatePlace(place: string): string | null {
+  const text = place.trim();
+  if (text.length < 2) return '장소(주소나 이름)를 2자 이상 입력해 주세요.';
+  if (text.length > 200) return '장소는 200자 이하로 입력해 주세요.';
+  return null;
+}

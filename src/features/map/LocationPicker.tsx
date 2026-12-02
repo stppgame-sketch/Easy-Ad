@@ -12,11 +12,17 @@ interface LocationPickerProps {
   value: LocationValue | null;
   onChange: (next: LocationValue | null) => void;
   title: string; // 다른 지도에서 열 때 표시할 이름
+  hideDescription?: boolean; // true 이면 "위치 설명" 입력칸을 숨깁니다. (광고 등록에서는 장소 칸을 따로 씁니다)
 }
 
 const round = (n: number) => Math.round(n * 1e6) / 1e6;
 
-export default function LocationPicker({ value, onChange, title }: LocationPickerProps) {
+export default function LocationPicker({
+  value,
+  onChange,
+  title,
+  hideDescription = false,
+}: LocationPickerProps) {
   const [open, setOpen] = useState(true);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[] | null>(null);
@@ -198,17 +204,19 @@ export default function LocationPicker({ value, onChange, title }: LocationPicke
 
       {value && (
         <>
-          <label className={styles.field}>
-            <span className={styles.label}>위치 설명 (선택)</span>
-            <input
-              className={styles.input}
-              value={value.addressText}
-              onChange={(e) => onChange({ ...value, addressText: e.target.value })}
-              maxLength={200}
-              placeholder="예: 역삼역 3번 출구 앞 1층"
-              autoComplete="off"
-            />
-          </label>
+          {!hideDescription && (
+            <label className={styles.field}>
+              <span className={styles.label}>위치 설명 (선택)</span>
+              <input
+                className={styles.input}
+                value={value.addressText}
+                onChange={(e) => onChange({ ...value, addressText: e.target.value })}
+                maxLength={200}
+                placeholder="예: 역삼역 3번 출구 앞 1층"
+                autoComplete="off"
+              />
+            </label>
+          )}
           <MapLinks
             lat={value.lat}
             lng={value.lng}

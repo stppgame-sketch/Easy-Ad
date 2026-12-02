@@ -68,5 +68,6 @@ export interface AdInput {
   body: string;
   contact: string;
   region: RegionSelection | null; // 지역은 선택 사항 (없으면 전국)
-  location: LocationValue | null;
+  location: LocationValue | null; // 지도에서 찍은 정확한 위치 (선택)
+  place: string; // 장소: 주소나 이름 (필수)
 }

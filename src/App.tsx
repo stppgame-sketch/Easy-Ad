@@ -6,6 +6,7 @@ import AvatarEditPage from './features/avatar/AvatarEditPage';
 import ExplorePage from './features/explore/ExplorePage';
 import FavoritesPage from './features/favorites/FavoritesPage';
 import HomePage from './features/home/HomePage';
+import InterestRegionSync from './features/region/InterestRegionSync';
 import RegionPage from './features/region/RegionPage';
 import AdDetailPage from './features/ads/AdDetailPage';
 import AdEditPage from './features/ads/AdEditPage';
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <>
       <NativeAuthListener />
+      <InterestRegionSync />
       <Routes>
       {/* 로그인 화면은 하단 메뉴 없이 전체 화면으로 보여줍니다. */}
       <Route path="login" element={<LoginPage />} />

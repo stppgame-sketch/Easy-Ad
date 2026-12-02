@@ -22,21 +22,11 @@ export function naverWebUrl(lat: number, lng: number, name: string): string {
   return `https://map.naver.com/?lng=${lng}&lat=${lat}&title=${encodeURIComponent(cleanName(name))}`;
 }
 
-export function openNaverMap(lat: number, lng: number, name: string): void {
-  const webUrl = naverWebUrl(lat, lng, name);
-  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const isMobileBrowser = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
 
-  if (!isMobile) {
-    window.open(webUrl, '_blank', 'noopener,noreferrer');
-    return;
-  }
-
-  const appUrl =
-    `nmap://place?lat=${lat}&lng=${lng}` +
-    `&name=${encodeURIComponent(cleanName(name))}` +
-    `&appname=${encodeURIComponent(window.location.origin)}`;
-
-  // 앱이 열리면 이 화면이 가려집니다(hidden). 1.5초 안에 가려지지 않으면 웹으로 이동합니다.
+// 앱 주소로 먼저 열고, 1.5초 안에 앱이 열리지 않으면 웹 주소로 이동합니다.
+// (앱이 열리면 이 화면이 가려집니다 = document.hidden)
+function openAppThenWeb(appUrl: string, webUrl: string): void {
   let appOpened = false;
   const onVisibility = () => {
     if (document.hidden) appOpened = true;
@@ -47,4 +37,47 @@ export function openNaverMap(lat: number, lng: number, name: string): void {
     document.removeEventListener('visibilitychange', onVisibility);
     if (!appOpened && !document.hidden) window.location.assign(webUrl);
   }, 1500);
+}
+
+export function openNaverMap(lat: number, lng: number, name: string): void {
+  const webUrl = naverWebUrl(lat, lng, name);
+  if (!isMobileBrowser()) {
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const appUrl =
+    `nmap://place?lat=${lat}&lng=${lng}` +
+    `&name=${encodeURIComponent(cleanName(name))}` +
+    `&appname=${encodeURIComponent(window.location.origin)}`;
+  openAppThenWeb(appUrl, webUrl);
+}
+
+// ---- 좌표가 없을 때: 적어 둔 주소·이름으로 "검색"해서 엽니다 ----
+const cleanQuery = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+// 카카오맵 검색: https://map.kakao.com/link/search/검색어 (카카오 공식 링크 방식)
+export function kakaoSearchUrl(query: string): string {
+  return `https://map.kakao.com/link/search/${encodeURIComponent(cleanQuery(query))}`;
+}
+
+// 구글지도 검색: https://www.google.com/maps/search/?api=1&query=검색어 (구글 공식 링크 방식)
+export function googleSearchUrl(query: string): string {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(cleanQuery(query))}`;
+}
+
+// 네이버 지도 검색: 웹 https://map.naver.com/p/search/검색어, 앱 nmap://search?query=&appname= (네이버 공식)
+export function naverSearchUrl(query: string): string {
+  return `https://map.naver.com/p/search/${encodeURIComponent(cleanQuery(query))}`;
+}
+
+export function openNaverSearch(query: string): void {
+  const webUrl = naverSearchUrl(query);
+  if (!isMobileBrowser()) {
+    window.open(webUrl, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const appUrl =
+    `nmap://search?query=${encodeURIComponent(cleanQuery(query))}` +
+    `&appname=${encodeURIComponent(window.location.origin)}`;
+  openAppThenWeb(appUrl, webUrl);
 }

@@ -7,7 +7,7 @@ import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
 import { useAdDraft } from '../AdDraftContext';
 import type { AdDraft } from '../AdDraftContext';
-import { validateAdText } from '../adValidation';
+import { validateAdText, validatePlace } from '../adValidation';
 import { AD_TYPE_OPTIONS, BODY_MAX, CONTACT_MAX, TITLE_MAX } from '../constants';
 import type { PreparedPhoto } from '../imageUtils';
 import type { AdType, CategoryId } from '../../../types/ad';
@@ -23,7 +23,8 @@ export interface AdFormValues {
   body: string;
   contact: string;
   region: RegionSelection | null;
-  location: LocationValue | null;
+  location: LocationValue | null; // 지도에서 찍은 정확한 위치 (선택)
+  place: string; // 장소: 주소나 이름 (필수)
 }
 
 interface TextValues {
@@ -38,6 +39,7 @@ interface AdFormProps {
   mode: 'create' | 'edit';
   initial?: TextValues;
   initialLocation?: LocationValue | null;
+  initialPlace?: string;
   regionText?: string; // 수정 화면에서는 지역을 바꿀 수 없어 이름만 보여줍니다.
   submitLabel: string;
   onSubmit: (values: AdFormValues, photos: PreparedPhoto[]) => Promise<string | null>;
@@ -49,6 +51,7 @@ export default function AdForm({
   mode,
   initial,
   initialLocation = null,
+  initialPlace = '',
   regionText,
   submitLabel,
   onSubmit,
@@ -63,6 +66,7 @@ export default function AdForm({
     ...EMPTY_TEXT,
     ...(initial ?? {}),
     location: initialLocation,
+    place: initialPlace,
     photos: [],
   });
   const form: AdDraft = isCreate ? draft : local;
@@ -72,6 +76,7 @@ export default function AdForm({
     else setLocal((current) => ({ ...current, ...change }));
   }
 
+  const [mapOpen, setMapOpen] = useState(Boolean(form.location));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -88,6 +93,16 @@ export default function AdForm({
       setError(problem);
       return;
     }
+    // 위치(필수): 지역(시/도 + 시/군/구)과 장소(주소나 이름)
+    if (isCreate && !selection?.sigungu) {
+      setError('위치의 지역(시/도와 시/군/구)을 선택해 주세요.');
+      return;
+    }
+    const placeProblem = validatePlace(form.place);
+    if (placeProblem) {
+      setError(placeProblem);
+      return;
+    }
 
     setError(null);
     setSubmitting(true);
@@ -100,6 +115,7 @@ export default function AdForm({
         contact: form.contact,
         region: isCreate ? selection : null,
         location: form.location,
+        place: form.place.trim(),
       },
       form.photos,
     );
@@ -144,31 +160,64 @@ export default function AdForm({
         </div>
       </fieldset>
 
-      <div className={styles.field}>
-        <span className={styles.label}>지역 (선택)</span>
-        {isCreate ? (
-          <Link to="/region?next=/write" className={styles.regionButton}>
-            {selection ? regionLabel(selection) : '선택 안 함 (전국)'}
-            <span aria-hidden="true">›</span>
-          </Link>
-        ) : (
-          <p className={styles.fixed}>{regionText}</p>
-        )}
-        <span className={styles.hint}>
-          {isCreate
-            ? '시/군/구까지 고르지 않아도 올릴 수 있어요. 지역을 고르면 그 동네 사람들에게 더 잘 보여요. 쓰던 내용은 그대로 유지돼요.'
-            : '지역을 바꾸려면 광고를 새로 올려 주세요.'}
-        </span>
-      </div>
+      <fieldset className={styles.locationBox}>
+        <legend className={styles.label}>
+          위치 <span className={styles.required}>(필수)</span>
+        </legend>
 
-      <div className={styles.field}>
-        <span className={styles.label}>위치 (선택)</span>
-        <LocationPicker
-          value={form.location}
-          onChange={(next) => patch({ location: next })}
-          title={form.title}
-        />
-      </div>
+        <div className={styles.field}>
+          <span className={styles.subLabel}>지역</span>
+          {isCreate ? (
+            <Link to="/region?next=/write" className={styles.regionButton}>
+              {selection ? regionLabel(selection) : '지역을 선택해 주세요'}
+              <span aria-hidden="true">›</span>
+            </Link>
+          ) : (
+            <p className={styles.fixed}>{regionText}</p>
+          )}
+          <span className={styles.hint}>
+            {isCreate
+              ? '시/도와 시/군/구를 꼭 골라 주세요. 쓰던 내용은 그대로 유지돼요.'
+              : '지역을 바꾸려면 광고를 새로 올려 주세요.'}
+          </span>
+        </div>
+
+        <label className={styles.field}>
+          <span className={styles.subLabel}>장소 (주소나 이름)</span>
+          <input
+            className={styles.input}
+            value={form.place}
+            onChange={(e) => patch({ place: e.target.value })}
+            maxLength={200}
+            placeholder="예: 우동 1408-3 / 해운대 해수욕장 / 역삼역 3번 출구"
+            autoComplete="off"
+          />
+          <span className={styles.hint}>
+            광고를 열었을 때 이 장소를 누르면 네이버·카카오·구글 지도로 볼 수 있어요.
+          </span>
+        </label>
+
+        <div className={styles.field}>
+          {mapOpen ? (
+            <LocationPicker
+              value={form.location}
+              onChange={(next) =>
+                patch(
+                  next && form.place.trim() === ''
+                    ? { location: next, place: next.addressText }
+                    : { location: next },
+                )
+              }
+              title={form.place || form.title}
+              hideDescription
+            />
+          ) : (
+            <button type="button" className={styles.mapToggle} onClick={() => setMapOpen(true)}>
+              📍 지도에서 정확한 위치 찍기 (선택)
+            </button>
+          )}
+        </div>
+      </fieldset>
 
       <label className={styles.field}>
         <span className={styles.label}>제목</span>

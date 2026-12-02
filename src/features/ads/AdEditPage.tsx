@@ -47,6 +47,7 @@ export default function AdEditPage() {
       body: values.body,
       contact: values.contact,
       location: values.location,
+      place: values.place,
     });
     if (result.error) return result.error;
     navigate(`/ads/${original.id}`, { replace: true });
@@ -64,6 +65,7 @@ export default function AdEditPage() {
       <AdForm
         mode="edit"
         regionText={original.regionName}
+        initialPlace={original.addressText ?? ''}
         initialLocation={
           original.lat !== null && original.lng !== null
             ? { lat: original.lat, lng: original.lng, addressText: original.addressText ?? '' }

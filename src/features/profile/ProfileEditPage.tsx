@@ -4,9 +4,12 @@ import { Link, Navigate } from 'react-router-dom';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { CATEGORIES } from '../home/data/categories';
+import { useRegion } from '../region/RegionContext';
+import InterestRegionField from './InterestRegionField';
 import { fetchMyProfile, updateMyProfile } from './profileApi';
 import { validateName, validateNickname } from './profileValidation';
 import type { MyProfile, ProfileUpdate } from '../../types/profile';
+import type { RegionSelection } from '../../types/region';
 import styles from './ProfileEditPage.module.css';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -18,8 +21,12 @@ interface Notice {
 const sameList = (a: string[], b: string[]) =>
   [...a].sort().join(',') === [...b].sort().join(',');
 
+const sameRegion = (a: RegionSelection | null, b: RegionSelection | null) =>
+  JSON.stringify(a) === JSON.stringify(b);
+
 export default function ProfileEditPage() {
   const { user, loading } = useAuth();
+  const { setSelection } = useRegion();
   const userId = user?.id;
 
   const [loadState, setLoadState] = useState<LoadState>('loading');
@@ -27,6 +34,7 @@ export default function ProfileEditPage() {
   const [nickname, setNickname] = useState('');
   const [name, setName] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
+  const [interestRegion, setInterestRegion] = useState<RegionSelection | null>(null);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -44,6 +52,7 @@ export default function ProfileEditPage() {
       setNickname(profile.nickname);
       setName(profile.name);
       setInterests(profile.interests);
+      setInterestRegion(profile.interestRegion);
       setLoadState('ready');
     });
     return () => {
@@ -75,8 +84,9 @@ export default function ProfileEditPage() {
     // 바뀐 항목만 모읍니다. (서버 요청과 비용을 줄이기 위해)
     const changes: ProfileUpdate = {};
     if (nextNickname !== original.nickname) changes.nickname = nextNickname;
-    if (nextName !== original.name) changes.name = nextName === '' ? null : nextName;
+    if (nextName !== original.name) changes.name = nextName;
     if (!sameList(interests, original.interests)) changes.interests = interests;
+    if (!sameRegion(interestRegion, original.interestRegion)) changes.interestRegion = interestRegion;
 
     if (Object.keys(changes).length === 0) {
       setNotice({ kind: 'info', text: '바뀐 내용이 없어요.' });
@@ -92,7 +102,9 @@ export default function ProfileEditPage() {
       setNotice({ kind: 'error', text: error });
       return;
     }
-    setOriginal({ ...original, nickname: nextNickname, name: nextName, interests });
+    setOriginal({ ...original, nickname: nextNickname, name: nextName, interests, interestRegion });
+    // 관심 지역을 바꿨다면 지금부터 그 지역의 광고가 자동으로 보이게 합니다.
+    if (changes.interestRegion !== undefined) setSelection(interestRegion);
     setNickname(nextNickname);
     setName(nextName);
     setNotice({ kind: 'ok', text: '저장했어요!' });
@@ -134,16 +146,25 @@ export default function ProfileEditPage() {
           </label>
 
           <label className={styles.field}>
-            <span className={styles.label}>이름 (선택)</span>
+            <span className={styles.label}>이름 (실명) · 필수</span>
             <input
               className={styles.input}
               value={name}
               onChange={(e) => setName(e.target.value)}
               maxLength={30}
+              placeholder="실명을 입력해 주세요"
               autoComplete="off"
             />
-            <span className={styles.hint}>다른 사람에게 보이지 않아요.</span>
+            <span className={styles.hint}>다른 사람에게는 보이지 않고, 나에게만 보여요.</span>
           </label>
+
+          <div className={styles.field}>
+            <span className={styles.label}>관심 지역</span>
+            <InterestRegionField value={interestRegion} onChange={setInterestRegion} />
+            <span className={styles.hint}>
+              정하면 앱을 열 때 이 지역의 광고가 자동으로 먼저 보여요.
+            </span>
+          </div>
 
           <fieldset className={styles.fieldset}>
             <legend className={styles.label}>관심 분야</legend>

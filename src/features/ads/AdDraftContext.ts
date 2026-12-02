@@ -11,6 +11,7 @@ export interface AdDraft {
   body: string;
   contact: string;
   location: LocationValue | null;
+  place: string; // 장소(주소나 이름)
   photos: PreparedPhoto[];
 }
 
@@ -21,6 +22,7 @@ export const EMPTY_DRAFT: AdDraft = {
   body: '',
   contact: '',
   location: null,
+  place: '',
   photos: [],
 };
 

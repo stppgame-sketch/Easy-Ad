@@ -4,7 +4,7 @@ import Icon from '../../components/ui/Icon';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
-import MapLinks from '../map/MapLinks';
+import MapChooser from '../map/MapChooser';
 import MapView from '../map/MapView';
 import CommentSection from './components/CommentSection';
 import { AD_TYPE_LABELS } from './constants';
@@ -34,6 +34,7 @@ export default function AdDetailPage() {
   const [liked, setLiked] = useState(false);
   const [likeCount, setLikeCount] = useState(0);
   const [commentCount, setCommentCount] = useState(0);
+  const [mapOpen, setMapOpen] = useState(false);
 
   const point = useMemo(
     () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
@@ -122,6 +123,16 @@ export default function AdDetailPage() {
   const mine = user?.id === ad.authorId;
   const hasPhotos = ad.images.length > 0;
 
+  // 위치: 적어 둔 장소(주소나 이름)를 보여주고, 누르면 지도 앱을 고를 수 있습니다.
+  const placeText = ad.addressText?.trim() ?? '';
+  const region = ad.regionName && ad.regionName !== '전국' ? ad.regionName : '';
+  const searchText = placeText
+    ? region && !placeText.includes(region)
+      ? `${region} ${placeText}`
+      : placeText
+    : region;
+  const canShowPlace = Boolean(point || searchText);
+
   return (
     <article className={styles.page}>
       <div className={styles.head}>
@@ -198,14 +209,23 @@ export default function AdDetailPage() {
             </div>
           )}
 
-          {point && (
+          {canShowPlace && (
             <div className={styles.place}>
               <span className={styles.contactLabel}>위치</span>
-              {ad.addressText && <span>{ad.addressText}</span>}
-              <MapView mode="view" value={point} />
-              <MapLinks lat={point.lat} lng={point.lng} name={ad.title} />
+              <button type="button" className={styles.placeButton} onClick={() => setMapOpen(true)}>
+                <span className={styles.placeText}>📍 {placeText || region || '지도에서 정한 위치'}</span>
+                <span className={styles.placeGo}>지도 보기 ›</span>
+              </button>
+              {point && <MapView mode="view" value={point} />}
             </div>
           )}
+          <MapChooser
+            open={mapOpen}
+            onClose={() => setMapOpen(false)}
+            point={point}
+            searchText={searchText}
+            name={placeText || ad.title}
+          />
 
           {mine && (
             <div className={styles.actions}>

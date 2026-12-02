@@ -258,3 +258,32 @@
     overflow-y: auto;
   }
 }
+
+.placeButton {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--blue-500);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+
+.placeText {
+  min-width: 0;
+  font-weight: 700;
+  word-break: keep-all;
+}
+
+.placeGo {
+  flex: none;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--blue-700);
+}

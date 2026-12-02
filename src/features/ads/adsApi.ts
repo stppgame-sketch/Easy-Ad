@@ -310,7 +310,7 @@ export async function createAd(
       contact: contact === '' ? null : contact,
       lat: input.location?.lat ?? null,
       lng: input.location?.lng ?? null,
-      address_text: input.location?.addressText.trim() || null,
+      address_text: input.place.trim() || null,
     })
     .select('id')
     .single();
@@ -352,6 +352,7 @@ export interface AdTextFields {
   body: string;
   contact: string;
   location: LocationValue | null;
+  place: string;
 }
 
 // 광고 수정: 바뀐 항목만 서버에 보냅니다. 바뀐 게 없으면 요청하지 않습니다.
@@ -378,7 +379,7 @@ export async function updateAd(
   // 위치: 지도에서 바꿨을 때만 보냅니다. (좌표 2개는 항상 같이 바뀝니다)
   const nextLat = next.location ? next.location.lat : null;
   const nextLng = next.location ? next.location.lng : null;
-  const nextAddress = next.location ? next.location.addressText.trim() || null : null;
+  const nextAddress = next.place.trim() || null; // 장소(주소나 이름)
   if (nextLat !== (original.lat ?? null)) changes.lat = nextLat;
   if (nextLng !== (original.lng ?? null)) changes.lng = nextLng;
   if (nextAddress !== (original.addressText ?? null)) changes.address_text = nextAddress;

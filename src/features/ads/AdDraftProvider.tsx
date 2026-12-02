@@ -21,6 +21,7 @@ function load(): AdDraft {
       body: typeof saved.body === 'string' ? saved.body : '',
       contact: typeof saved.contact === 'string' ? saved.contact : '',
       location: saved.location ?? null,
+      place: typeof saved.place === 'string' ? saved.place : '',
       photos: [],
     };
   } catch {
