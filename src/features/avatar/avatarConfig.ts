@@ -1,8 +1,20 @@
-import { CATALOG, DEFAULT_AVATAR } from '../../components/avatar/AvatarMaker';
+import { CATALOG } from './avatarCatalog';
 import type { AvatarConfig, AvatarPartGroup } from '../../components/avatar/AvatarMaker';
 
 export const AVATAR_RENDERER = 'anyone-ad-svg';
-export const AVATAR_VERSION = 1;
+export const AVATAR_VERSION = 2; // 2: 새 그림(메인 화면 소녀 느낌). 저장 칸 구조는 그대로입니다.
+
+// 처음 시작 모습 = 메인 화면의 소녀 (하얀 피부, 초콜릿색 올림머리, 하얀 후드, 윙크)
+export const START_AVATAR: AvatarConfig = {
+  skin: 'porcelain',
+  hair: 'chocolate',
+  outfit: 'white',
+  eyes: 'wink',
+  mouth: 'open',
+  accessory: 'none',
+  blush: true,
+  gender: 'girl',
+};
 
 const PART_KEYS: AvatarPartGroup[] = ['skin', 'hair', 'outfit', 'eyes', 'mouth', 'accessory'];
 
@@ -11,7 +23,7 @@ const PART_KEYS: AvatarPartGroup[] = ['skin', 'hair', 'outfit', 'eyes', 'mouth',
 export function normalizeAvatar(raw: unknown): AvatarConfig {
   const source =
     typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
-  const result: AvatarConfig = { ...DEFAULT_AVATAR };
+  const result: AvatarConfig = { ...START_AVATAR };
 
   for (const key of PART_KEYS) {
     const value = source[key];

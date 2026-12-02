@@ -34,36 +34,9 @@
   color: var(--ink-soft);
 }
 
-/*
- * 제공받은 아바타 꾸미기 컴포넌트(avatar-maker.css)는 그대로 두고,
- * 이 앱의 좁은 화면(최대 480px) 폭에 맞게 여기에서만 조정합니다.
- * - 포인트 색은 CSS 변수(--aa-purple)만 앱 색상으로 바꿉니다.
- * - PC 에서도 세로 한 줄로 보이게 합니다. (원본은 화면 폭 680px 이상이면 2열이라 480px 틀을 넘칩니다)
- */
-.maker :global(.aa-maker) {
-  --aa-purple: var(--blue-600);
-  padding: 16px;
-  border-radius: var(--radius-lg);
-}
-
-.maker :global(.aa-layout) {
-  grid-template-columns: 1fr;
-}
-
-.maker :global(.aa-preview) {
-  min-height: 0;
-}
-
-.maker :global(.aa-preview-stage) {
-  min-height: 260px;
-}
-
-.maker :global(.aa-preview-stage svg) {
-  max-width: 240px;
-}
-
-.maker :global(.aa-header h2) {
-  font-size: 20px;
+/* 새 아바타 꾸미기 화면 (ModuAvatarMaker) 을 감싸는 자리 */
+.maker {
+  margin-bottom: 8px;
 }
 
 .toast {

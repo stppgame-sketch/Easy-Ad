@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import AvatarMaker from '../../components/avatar/AvatarMaker';
 import type { AvatarConfig } from '../../components/avatar/AvatarMaker';
 import { useAuth } from '../auth/AuthContext';
 import { providerLabel } from '../auth/providerLabel';
 import { fetchMyAvatar, saveMyAvatar } from './avatarApi';
-import { normalizeAvatar } from './avatarConfig';
+import ModuAvatarMaker from './ModuAvatarMaker';
+import { START_AVATAR, isAvatarSet, normalizeAvatar } from './avatarConfig';
 import styles from './AvatarEditPage.module.css';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -33,7 +33,7 @@ export default function AvatarEditPage() {
         setState('error');
         return;
       }
-      setInitial(normalizeAvatar(result.raw));
+      setInitial(isAvatarSet(result.raw) ? normalizeAvatar(result.raw) : START_AVATAR);
       setState('ready');
     });
     return () => {
@@ -87,7 +87,7 @@ export default function AvatarEditPage() {
 
       {state === 'ready' && initial && (
         <div className={styles.maker}>
-          <AvatarMaker initialAvatar={initial} onSave={handleSave} />
+          <ModuAvatarMaker initialAvatar={initial} saving={saving} onSave={handleSave} />
         </div>
       )}
 
