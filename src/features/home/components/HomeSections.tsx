@@ -1,11 +1,28 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/ui/Icon';
-import AdCounts from '../../ads/components/AdCounts';
 import { formatTimeAgo } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
 import { categoryByDbId } from '../data/categories';
 import type { AdSummary } from '../../../types/ad';
 import styles from './HomeSections.module.css';
+
+const compact = (n: number) => (n >= 10000 ? `${(n / 10000).toFixed(1)}만` : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+// 카테고리별 이름표 색 (시안처럼 카드마다 색이 다르게)
+const BADGE_COLOR: Record<string, string> = {
+  food: '#ff4d63',
+  market: '#f59e0b',
+  travel: '#1f6feb',
+  realty: '#7c5cff',
+  job: '#10b981',
+  edu: '#06b6d4',
+  hobby: '#ec4899',
+  etc: '#64748b',
+};
+
+function TitleIcon({ file }: { file: string }) {
+  return <img className={styles.titleIcon} src={`/home/${file}.webp`} alt="" aria-hidden="true" />;
+}
 
 function Photo({ ad, className }: { ad: AdSummary; className: string }) {
   const category = categoryByDbId(ad.categoryId);
@@ -25,13 +42,27 @@ function HotCard({ ad }: { ad: AdSummary }) {
     <Link to={`/ads/${ad.id}`} className={styles.hotCard}>
       <div className={styles.hotPhotoWrap}>
         <Photo ad={ad} className={styles.hotPhoto} />
-        <span className={styles.hotBadge}>{category.label}</span>
+        <span className={styles.hotBadge} style={{ background: BADGE_COLOR[category.id] ?? '#1f6feb' }}>
+          {category.label}
+        </span>
+        <span className={styles.hotHeart} aria-hidden="true">
+          <Icon name="heart" size={22} />
+        </span>
       </div>
-      <h3 className={styles.hotTitle}>{ad.title}</h3>
-      <p className={styles.hotMeta}>
-        {ad.regionName || '전국'} · {formatTimeAgo(ad.createdAt)}
-      </p>
-      <AdCounts ad={ad} />
+      <div className={styles.hotBody}>
+        <h3 className={styles.hotTitle}>{ad.title}</h3>
+        <p className={styles.hotMeta}>
+          <Icon name="pin" size={15} /> {ad.regionName || '전국'} · {formatTimeAgo(ad.createdAt)}
+        </p>
+        <p className={styles.hotCounts}>
+          <span aria-label={`조회수 ${ad.viewCount}`}>
+            <Icon name="eye" size={16} /> {compact(ad.viewCount)}
+          </span>
+          <span aria-label={`추천 ${ad.likeCount}`}>
+            <Icon name="heart" size={16} /> {compact(ad.likeCount)}
+          </span>
+        </p>
+      </div>
     </Link>
   );
 }
@@ -46,7 +77,7 @@ export function HotSection({ ads }: HotSectionProps) {
     <section className={styles.card} aria-label="지금 가장 핫한 광고">
       <div className={styles.head}>
         <h2 className={styles.title}>
-          <Icon name="flame" size={22} /> 지금 가장 핫한 광고
+          <TitleIcon file="i-fire" /> 지금 가장 핫한 광고
         </h2>
         <Link to="/explore?sort=popular" className={styles.more}>
           더보기 ›
@@ -78,7 +109,7 @@ export function DiscoveryCard({ ad, onRefresh }: DiscoveryProps) {
     <section className={styles.card} aria-label="오늘의 발견">
       <div className={styles.head}>
         <h2 className={styles.title}>
-          <Icon name="star" size={22} /> 오늘의 발견
+          <TitleIcon file="i-star" /> 오늘의 발견
         </h2>
         <button type="button" className={styles.iconBtn} onClick={onRefresh} aria-label="다른 광고 보기">
           <Icon name="refresh" size={18} />
@@ -88,11 +119,14 @@ export function DiscoveryCard({ ad, onRefresh }: DiscoveryProps) {
         <p className={styles.empty}>사진이 있는 광고가 올라오면 여기에 소개해요.</p>
       ) : (
         <Link to={`/ads/${ad.id}`} className={styles.discovery}>
-          <Photo ad={ad} className={styles.discoveryPhoto} />
+          <div className={styles.discoveryPhotoWrap}>
+            <Photo ad={ad} className={styles.discoveryPhoto} />
+            <span className={styles.discoveryTag}>오늘의 추천</span>
+          </div>
           <div className={styles.discoveryText}>
             <strong>{ad.title}</strong>
             <span className={styles.hotMeta}>
-              <Icon name="pin" size={14} /> {ad.regionName || '전국'}
+              <Icon name="pin" size={15} /> {ad.regionName || '전국'}
             </span>
             <span className={styles.smallBtn}>자세히 보기 ›</span>
           </div>
@@ -108,7 +142,7 @@ export function NearbyCard() {
     <section className={styles.card} aria-label="내 주변 광고">
       <div className={styles.head}>
         <h2 className={styles.title}>
-          <Icon name="pin" size={22} /> 내 주변 광고
+          <Icon name="pin" size={26} /> 내 주변 광고
         </h2>
         <Link to="/explore?near=1" className={styles.more}>
           더보기 ›
@@ -122,7 +156,7 @@ export function NearbyCard() {
             <br />
             다양한 광고를 만나보세요!
           </p>
-          <Link to="/explore?near=1" className={styles.smallBtn}>
+          <Link to="/explore?near=1" className={styles.nearBtn}>
             위치 보기 ›
           </Link>
         </div>
@@ -137,7 +171,7 @@ export function PopularSearchCard({ terms }: { terms: string[] }) {
     <section className={styles.card} aria-label="인기 검색어">
       <div className={styles.head}>
         <h2 className={styles.title}>
-          <Icon name="search" size={22} /> 인기 검색어
+          <TitleIcon file="i-trophy" /> 인기 검색어
         </h2>
       </div>
       {terms.length === 0 ? (
@@ -162,7 +196,7 @@ export function TopAdsCard({ ads }: { ads: AdSummary[] | null }) {
     <section className={styles.card} aria-label="인기 광고 TOP 5">
       <div className={styles.head}>
         <h2 className={styles.title}>
-          <Icon name="flame" size={22} /> 인기 광고 TOP 5
+          <span className={styles.chartIcon} aria-hidden="true" /> 인기 광고 TOP 5
         </h2>
         <Link to="/explore?sort=popular" className={styles.more}>
           더보기 ›

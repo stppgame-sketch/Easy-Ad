@@ -9,14 +9,14 @@
 .side {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 13px;
   min-width: 0;
 }
 
 .triple {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 16px;
+  gap: 13px;
 }
 
 .latest {
@@ -26,26 +26,27 @@
 .latestTitle {
   margin-bottom: 14px;
   font-size: 20px;
-  font-weight: 900;
+  font-weight: 800;
 }
 
 @media (min-width: 900px) {
   .grid {
-    margin: 20px 24px 0;
+    gap: 13px;
+    margin: 10px 30px 0;
   }
 
+  /* 시안: 아래 줄 세 칸의 너비가 서로 다릅니다 (내 주변 · 인기 검색어 · TOP 5) */
   .triple {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: 1.4fr 1.45fr 1fr;
   }
 
   .latest {
-    margin: 36px 24px 0;
+    margin: 36px 30px 0;
   }
 }
 
 @media (min-width: 1100px) {
   .grid {
-    grid-template-columns: minmax(0, 1fr) 340px;
-    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 350px;
   }
 }

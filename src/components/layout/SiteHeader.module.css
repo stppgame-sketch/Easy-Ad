@@ -2,7 +2,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.96);
+  background: rgba(255, 255, 255, 0.97);
   backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
   padding-top: env(safe-area-inset-top, 0px);
@@ -46,15 +46,17 @@
 }
 
 .logoText strong {
-  font-size: 18px;
-  font-weight: 900;
-  color: var(--blue-600);
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: #0a2fb5;
 }
 
 .logoText small {
   display: none;
   font-size: 11px;
-  color: var(--ink-soft);
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .region {
@@ -103,6 +105,11 @@
   display: none;
 }
 
+.pencil {
+  margin-right: 6px;
+  vertical-align: -2px;
+}
+
 .actions {
   display: flex;
   align-items: center;
@@ -145,49 +152,93 @@
 
   .inner {
     flex-wrap: nowrap;
-    gap: 14px;
-    padding: 12px 24px;
+    gap: 16px;
+    max-width: 1700px;
+    height: 76px;
+    padding: 0 30px;
   }
 
   .logo {
-    margin-right: 0;
+    margin-right: 6px;
+    gap: 10px;
+  }
+
+  .logoMark {
+    width: 62px;
+    height: 58px;
+  }
+
+  .logoText strong {
+    font-size: 26px;
   }
 
   .logoText small {
     display: block;
+    margin-top: 2px;
+    font-size: 12px;
+  }
+
+  .region {
+    height: 46px;
+    padding: 0 16px;
+    font-size: 15px;
+    box-shadow: 0 2px 8px rgba(36, 76, 160, 0.06);
   }
 
   .search {
     order: 0;
     flex: 1 1 auto;
-    max-width: 460px;
+    max-width: 362px;
+    height: 46px;
+    padding: 0 18px;
+    background: #e9eef8;
+    color: #1f2a44;
+  }
+
+  .search input::placeholder {
+    color: #7b859c;
   }
 
   .nav {
     display: flex;
-    gap: 4px;
+    gap: 10px;
+    margin: 0 auto;
   }
 
   .navItem {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    padding: 4px 12px;
-    border-radius: var(--radius-sm);
-    color: var(--ink-soft);
-    font-size: 12px;
-    font-weight: 700;
+    justify-content: center;
+    gap: 3px;
+    height: 76px;
+    padding: 0 18px;
+    color: #4a5570;
+    font-size: 13px;
+    font-weight: 600;
     text-decoration: none;
+  }
+
+  .navItem svg {
+    width: 26px;
+    height: 26px;
   }
 
   .navItem[aria-current='page'] {
     color: var(--blue-600);
     box-shadow: inset 0 -3px 0 var(--blue-600);
-    border-radius: 0;
+  }
+
+  .login {
+    padding: 11px 22px;
+    font-size: 15px;
   }
 
   .cta {
     display: inline-block;
+    padding: 13px 22px;
+    background: linear-gradient(180deg, #2a7bff, #1257e0);
+    font-size: 15px;
+    box-shadow: 0 6px 14px rgba(31, 111, 235, 0.3);
   }
 }
