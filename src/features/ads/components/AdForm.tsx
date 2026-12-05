@@ -108,11 +108,7 @@ export default function AdForm({
       setError(problem);
       return;
     }
-    // 위치(필수): 지역(시/도 + 시/군/구)과 장소(주소나 이름)
-    if (isCreate && !selection?.sigungu) {
-      setError('위치의 지역(시/도와 시/군/구)을 선택해 주세요.');
-      return;
-    }
+    // 위치(필수): 장소(주소나 이름)만 필수입니다. 지역은 전국·시/도 전체여도 괜찮습니다.
     const placeProblem = validatePlace(form.place);
     if (placeProblem) {
       setError(placeProblem);
@@ -188,10 +184,10 @@ export default function AdForm({
         </legend>
 
         <div className={styles.field}>
-          <span className={styles.subLabel}>지역</span>
+          <span className={styles.subLabel}>지역 (선택)</span>
           {isCreate ? (
             <Link to="/region?next=/write" className={styles.regionButton}>
-              {selection ? regionLabel(selection) : '지역을 선택해 주세요'}
+              {selection ? regionLabel(selection) : '전국 (선택 안 함)'}
               <span aria-hidden="true">›</span>
             </Link>
           ) : (
@@ -199,7 +195,7 @@ export default function AdForm({
           )}
           <span className={styles.hint}>
             {isCreate
-              ? '시/도와 시/군/구를 꼭 골라 주세요. 쓰던 내용은 그대로 유지돼요.'
+              ? '전국이나 시/도 전체도 괜찮아요. 세부 지역은 정하지 않아도 등록할 수 있어요.'
               : '지역을 바꾸려면 광고를 새로 올려 주세요.'}
           </span>
         </div>

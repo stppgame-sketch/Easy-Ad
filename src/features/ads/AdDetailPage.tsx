@@ -125,11 +125,8 @@ export default function AdDetailPage() {
   // 위치: 적어 둔 장소(주소나 이름)를 보여주고, 누르면 지도 앱을 고를 수 있습니다.
   const placeText = ad.addressText?.trim() ?? '';
   const region = ad.regionName && ad.regionName !== '전국' ? ad.regionName : '';
-  const searchText = placeText
-    ? region && !placeText.includes(region)
-      ? `${region} ${placeText}`
-      : placeText
-    : region;
+  // 지도 검색어는 내가 적은 장소 글자 그대로입니다. (장소를 안 적은 옛 광고만 지역 이름 사용)
+  const searchText = placeText || region;
   const canShowPlace = Boolean(point || searchText);
 
   return (
