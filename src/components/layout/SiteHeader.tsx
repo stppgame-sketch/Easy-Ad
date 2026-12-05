@@ -64,6 +64,10 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
           </span>
         </Link>
 
+        <Link to="/alerts" className={styles.bell} aria-label="알림">
+          <Icon name="bell" size={24} />
+        </Link>
+
         <Link to="/region" className={styles.region} aria-label="지역 선택">
           <Icon name="pin" size={18} />
           <span>{regionLabel(selection)}</span>
@@ -75,7 +79,7 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="찾고 싶은 것을 검색해보세요!"
+            placeholder="어떤 광고를 찾으세요?"
             aria-label="광고 검색"
           />
         </form>
