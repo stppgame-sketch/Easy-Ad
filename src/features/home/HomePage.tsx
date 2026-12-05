@@ -64,29 +64,58 @@ export default function HomePage() {
     return withPhoto[(dayOfYear() + shift) % withPhoto.length];
   }, [feed.items, shift]);
 
-  return (
+return (
     <>
       <HeroSection />
       <CategoryRow />
 
-      <div className={styles.grid}>
-        <div className={styles.mainCol}>
-          <HotSection ads={popular} />
-          <div className={styles.triple}>
-            <NearbyCard />
-            <PopularSearchCard terms={terms} />
-            <TopAdsCard ads={popular} />
-          </div>
-        </div>
-        <aside className={styles.side}>
-          <DiscoveryCard ad={discovery} onRefresh={() => setShift((n) => n + 1)} />
-          <PromoBanner />
-        </aside>
+      {/* 1) 새로 올라온 광고 처음 5개 */}
+      <section className={styles.feedSection} aria-label="새로 올라온 광고">
+        <h2 className={styles.latestTitle}>새로 올라온 광고</h2>
+        <FeedGrid
+          feed={feed}
+          emptyText="아직 올라온 광고가 없어요."
+          to={5}
+          withLoader={false}
+          wide
+        />
+      </section>
+
+      {/* 2) 지금 가장 핫한 광고 */}
+      <div className={styles.block}>
+        <HotSection ads={popular} />
       </div>
 
-      <section className={styles.latest} aria-label="새로 올라온 광고">
-        <h2 className={styles.latestTitle}>새로 올라온 광고</h2>
-        <FeedGrid feed={feed} emptyText="아직 올라온 광고가 없어요." />
+      {/* 3) 새로 올라온 광고 다음 5개 */}
+      {feed.items.length > 5 && (
+        <section className={styles.feedSection} aria-label="이어서 새로 올라온 광고">
+          <FeedGrid
+            feed={feed}
+            emptyText=""
+            from={5}
+            to={10}
+            withStatus={false}
+            withLoader={false}
+            wide
+          />
+        </section>
+      )}
+
+      {/* 4) 오늘의 발견 (+ 광고 올리기 안내) */}
+      <div className={`${styles.block} ${styles.pair}`}>
+        <DiscoveryCard ad={discovery} onRefresh={() => setShift((n) => n + 1)} />
+        <PromoBanner />
+      </div>
+
+      <div className={`${styles.block} ${styles.triple}`}>
+        <NearbyCard />
+        <PopularSearchCard terms={terms} />
+        <TopAdsCard ads={popular} />
+      </div>
+
+      {/* 5) 그 아래로는 새로 올라온 광고가 계속 이어집니다 (스크롤하면 더 불러옴) */}
+      <section className={styles.feedSection} aria-label="더 많은 새 광고">
+        <FeedGrid feed={feed} emptyText="" from={10} withStatus={false} wide />
       </section>
     </>
   );

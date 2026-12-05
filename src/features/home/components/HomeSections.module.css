@@ -422,8 +422,23 @@
     overflow: visible;
   }
 
+  /* 4칸일 때는 5번째 카드를 숨겨 줄이 어색해지지 않게 합니다. */
+  .hotRow > :nth-child(5) {
+    display: none;
+  }
+
   .hotCard {
     width: auto;
     max-width: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .hotRow {
+    grid-template-columns: repeat(5, 1fr);
+  }
+
+  .hotRow > :nth-child(5) {
+    display: flex;
   }
 }

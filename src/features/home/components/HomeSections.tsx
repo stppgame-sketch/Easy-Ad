@@ -72,7 +72,7 @@ interface HotSectionProps {
 }
 
 export function HotSection({ ads }: HotSectionProps) {
-  const hot = (ads ?? []).slice(0, 4);
+  const hot = (ads ?? []).slice(0, 5);
   return (
     <section className={styles.card} aria-label="지금 가장 핫한 광고">
       <div className={styles.head}>
