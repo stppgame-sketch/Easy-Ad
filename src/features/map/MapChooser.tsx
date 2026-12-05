@@ -12,8 +12,8 @@ import styles from './MapChooser.module.css';
 interface MapChooserProps {
   open: boolean;
   onClose: () => void;
-  point: { lat: number; lng: number } | null; // 지도에서 찍은 좌표가 있으면 그 위치를 정확히 엽니다.
-  searchText: string; // 좌표가 없으면 이 주소·이름으로 검색해서 엽니다.
+  point: { lat: number; lng: number } | null; // 장소 글자가 없는 옛 광고일 때만 쓰는 좌표
+  searchText: string; // 이 주소·이름으로 각 지도에서 검색해서 엽니다.
   name: string; // 좌표로 열 때 지도에 표시할 이름
 }
 
@@ -30,11 +30,14 @@ export default function MapChooser({ open, onClose, point, searchText, name }: M
 
   if (!open) return null;
 
-  const kakao = point ? kakaoMapUrl(point.lat, point.lng, name) : kakaoSearchUrl(searchText);
-  const google = point ? googleMapUrl(point.lat, point.lng) : googleSearchUrl(searchText);
+  // 적어 둔 주소·이름이 있으면 그 글자로 검색해서 열고, 글자가 없을 때만 좌표를 씁니다.
+  const byText = searchText.trim() !== '';
+  const coords = !byText && point ? point : null;
+  const kakao = coords ? kakaoMapUrl(coords.lat, coords.lng, name) : kakaoSearchUrl(searchText);
+  const google = coords ? googleMapUrl(coords.lat, coords.lng) : googleSearchUrl(searchText);
 
   function handleNaver() {
-    if (point) openNaverMap(point.lat, point.lng, name);
+    if (coords) openNaverMap(coords.lat, coords.lng, name);
     else openNaverSearch(searchText);
     onClose();
   }

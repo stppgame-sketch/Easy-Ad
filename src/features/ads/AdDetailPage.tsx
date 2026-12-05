@@ -5,7 +5,6 @@ import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
 import MapChooser from '../map/MapChooser';
-import MapView from '../map/MapView';
 import CommentSection from './components/CommentSection';
 import { AD_TYPE_LABELS } from './constants';
 import { deleteAd, fetchAdDetail } from './adsApi';
@@ -216,7 +215,6 @@ export default function AdDetailPage() {
                 <span className={styles.placeText}>📍 {placeText || region || '지도에서 정한 위치'}</span>
                 <span className={styles.placeGo}>지도 보기 ›</span>
               </button>
-              {point && <MapView mode="view" value={point} />}
             </div>
           )}
           <MapChooser

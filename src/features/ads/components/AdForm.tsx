@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../home/data/categories';
-import LocationPicker from '../../map/LocationPicker';
+import { searchPlaces } from '../../map/geocode';
 import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
 import { useAdDraft } from '../AdDraftContext';
@@ -11,6 +11,7 @@ import { validateAdText, validatePlace } from '../adValidation';
 import { AD_TYPE_OPTIONS, BODY_MAX, CONTACT_MAX, TITLE_MAX } from '../constants';
 import type { PreparedPhoto } from '../imageUtils';
 import type { AdType, CategoryId } from '../../../types/ad';
+import { isInKorea } from '../../../types/map';
 import type { LocationValue } from '../../../types/map';
 import type { RegionSelection } from '../../../types/region';
 import PhotoPicker from './PhotoPicker';
@@ -45,6 +46,21 @@ interface AdFormProps {
   onSubmit: (values: AdFormValues, photos: PreparedPhoto[]) => Promise<string | null>;
 }
 
+// 장소 글자로 대략적인 좌표를 찾습니다. ("내 주변 광고"에 보이게 하기 위한 것이며, 지도 열기는 글자로 검색합니다)
+// 등록 버튼을 눌렀을 때 한 번만 요청하고, 못 찾으면 좌표 없이 올립니다.
+async function findPoint(place: string, regionName: string): Promise<LocationValue | null> {
+  const text = place.trim();
+  const query = regionName && !text.includes(regionName) ? `${regionName} ${text}` : text;
+  const list = await searchPlaces(query);
+  const first = list?.[0];
+  if (!first || !isInKorea({ lat: first.lat, lng: first.lng })) return null;
+  return {
+    lat: Math.round(first.lat * 1e6) / 1e6,
+    lng: Math.round(first.lng * 1e6) / 1e6,
+    addressText: text,
+  };
+}
+
 const EMPTY_TEXT: TextValues = { type: 'personal', category: null, title: '', body: '', contact: '' };
 
 export default function AdForm({
@@ -76,7 +92,6 @@ export default function AdForm({
     else setLocal((current) => ({ ...current, ...change }));
   }
 
-  const [mapOpen, setMapOpen] = useState(Boolean(form.location));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -106,6 +121,13 @@ export default function AdForm({
 
     setError(null);
     setSubmitting(true);
+
+    // 장소 글자가 그대로면 예전 좌표를 유지하고, 새로 쓰거나 바꿨으면 글자로 다시 찾습니다.
+    const placeUnchanged = !isCreate && form.place.trim() === initialPlace.trim();
+    const location = placeUnchanged
+      ? form.location
+      : await findPoint(form.place, isCreate ? (selection?.sigungu?.name ?? '') : '');
+
     const message = await onSubmit(
       {
         type: form.type,
@@ -114,7 +136,7 @@ export default function AdForm({
         body: form.body,
         contact: form.contact,
         region: isCreate ? selection : null,
-        location: form.location,
+        location,
         place: form.place.trim(),
       },
       form.photos,
@@ -193,30 +215,9 @@ export default function AdForm({
             autoComplete="off"
           />
           <span className={styles.hint}>
-            광고를 열었을 때 이 장소를 누르면 네이버·카카오·구글 지도로 볼 수 있어요.
+            주소나 장소 이름만 글자로 적어 주세요. 등록한 뒤 이 장소를 누르면 네이버·카카오·구글 지도로 볼 수 있어요.
           </span>
         </label>
-
-        <div className={styles.field}>
-          {mapOpen ? (
-            <LocationPicker
-              value={form.location}
-              onChange={(next) =>
-                patch(
-                  next && form.place.trim() === ''
-                    ? { location: next, place: next.addressText }
-                    : { location: next },
-                )
-              }
-              title={form.place || form.title}
-              hideDescription
-            />
-          ) : (
-            <button type="button" className={styles.mapToggle} onClick={() => setMapOpen(true)}>
-              📍 지도에서 정확한 위치 찍기 (선택)
-            </button>
-          )}
-        </div>
       </fieldset>
 
       <label className={styles.field}>
