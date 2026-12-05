@@ -18,6 +18,7 @@ const BADGE_COLOR: Record<string, string> = {
   edu: '#06b6d4',
   hobby: '#ec4899',
   etc: '#64748b',
+  sale: '#ff4d63',
 };
 
 function TitleIcon({ file }: { file: string }) {

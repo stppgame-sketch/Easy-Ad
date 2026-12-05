@@ -16,6 +16,20 @@ const paths = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  tag: (
+    <>
+      <path d="M3 12V4.5A1.5 1.5 0 0 1 4.5 3H12l9 9-8.5 8.5a1.5 1.5 0 0 1-2 0L3 12Z" />
+      <circle cx="8" cy="8" r="1.3" />
+    </>
+  ),
+  share: (
+    <>
+      <circle cx="18" cy="5.5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="18.5" r="2.5" />
+      <path d="m8.2 10.8 7.6-4M8.2 13.2l7.6 4" />
+    </>
+  ),
   bell: (
     <>
       <path d="M6 17v-6a6 6 0 1 1 12 0v6l1.5 2h-15L6 17Z" />

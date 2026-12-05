@@ -8,7 +8,8 @@ import { useRegion } from '../region/RegionContext';
 import InterestRegionField from './InterestRegionField';
 import { fetchMyProfile, updateMyProfile } from './profileApi';
 import { validateName, validateNickname } from './profileValidation';
-import type { MyProfile, ProfileUpdate } from '../../types/profile';
+import { DEFAULT_NOTIFY } from '../../types/profile';
+import type { MyProfile, NotifySettings, ProfileUpdate } from '../../types/profile';
 import type { RegionSelection } from '../../types/region';
 import styles from './ProfileEditPage.module.css';
 
@@ -20,6 +21,12 @@ interface Notice {
 
 const sameList = (a: string[], b: string[]) =>
   [...a].sort().join(',') === [...b].sort().join(',');
+
+const NOTIFY_OPTIONS: { key: keyof NotifySettings; label: string }[] = [
+  { key: 'comment', label: '내 글에 댓글이 달렸을 때' },
+  { key: 'share', label: '내 글이 공유되었을 때' },
+  { key: 'like', label: '내 글에 좋아요(♥)를 받았을 때' },
+];
 
 const sameRegion = (a: RegionSelection | null, b: RegionSelection | null) =>
   JSON.stringify(a) === JSON.stringify(b);
@@ -35,6 +42,7 @@ export default function ProfileEditPage() {
   const [name, setName] = useState('');
   const [interests, setInterests] = useState<string[]>([]);
   const [interestRegion, setInterestRegion] = useState<RegionSelection | null>(null);
+  const [notify, setNotify] = useState<NotifySettings>(DEFAULT_NOTIFY);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
 
@@ -53,6 +61,7 @@ export default function ProfileEditPage() {
       setName(profile.name);
       setInterests(profile.interests);
       setInterestRegion(profile.interestRegion);
+      setNotify(profile.notify);
       setLoadState('ready');
     });
     return () => {
@@ -87,6 +96,11 @@ export default function ProfileEditPage() {
     if (nextName !== original.name) changes.name = nextName;
     if (!sameList(interests, original.interests)) changes.interests = interests;
     if (!sameRegion(interestRegion, original.interestRegion)) changes.interestRegion = interestRegion;
+    const notifyChanges: Partial<NotifySettings> = {};
+    for (const option of NOTIFY_OPTIONS) {
+      if (notify[option.key] !== original.notify[option.key]) notifyChanges[option.key] = notify[option.key];
+    }
+    if (Object.keys(notifyChanges).length > 0) changes.notify = notifyChanges;
 
     if (Object.keys(changes).length === 0) {
       setNotice({ kind: 'info', text: '바뀐 내용이 없어요.' });
@@ -102,7 +116,7 @@ export default function ProfileEditPage() {
       setNotice({ kind: 'error', text: error });
       return;
     }
-    setOriginal({ ...original, nickname: nextNickname, name: nextName, interests, interestRegion });
+    setOriginal({ ...original, nickname: nextNickname, name: nextName, interests, interestRegion, notify });
     // 관심 지역을 바꿨다면 지금부터 그 지역의 광고가 자동으로 보이게 합니다.
     if (changes.interestRegion !== undefined) setSelection(interestRegion);
     setNickname(nextNickname);
@@ -164,6 +178,23 @@ export default function ProfileEditPage() {
             <span className={styles.hint}>
               정하면 앱을 열 때 이 지역의 광고가 자동으로 먼저 보여요.
             </span>
+          </div>
+
+          <div className={styles.field}>
+            <span className={styles.label}>알림 설정</span>
+            <div className={styles.toggles}>
+              {NOTIFY_OPTIONS.map((option) => (
+                <label key={option.key} className={styles.toggleRow}>
+                  <span>{option.label}</span>
+                  <input
+                    type="checkbox"
+                    checked={notify[option.key]}
+                    onChange={(e) => setNotify((prev) => ({ ...prev, [option.key]: e.target.checked }))}
+                  />
+                </label>
+              ))}
+            </div>
+            <span className={styles.hint}>받은 알림은 위쪽 종 아이콘(알림 화면)에서 볼 수 있어요.</span>
           </div>
 
           <fieldset className={styles.fieldset}>

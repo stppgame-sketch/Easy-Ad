@@ -146,3 +146,31 @@
   font-weight: 800;
   text-decoration: none;
 }
+
+.toggles {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.toggleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.toggleRow + .toggleRow {
+  border-top: 1px solid var(--line);
+}
+
+.toggleRow input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--blue-600);
+}

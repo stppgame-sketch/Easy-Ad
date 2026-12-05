@@ -5,6 +5,7 @@ import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
 import MapChooser from '../map/MapChooser';
+import ShareSheet from './components/ShareSheet';
 import CommentSection from './components/CommentSection';
 import { AD_TYPE_LABELS } from './constants';
 import { deleteAd, fetchAdDetail } from './adsApi';
@@ -34,6 +35,7 @@ export default function AdDetailPage() {
   const [likeCount, setLikeCount] = useState(0);
   const [commentCount, setCommentCount] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
 
   const point = useMemo(
     () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
@@ -118,6 +120,13 @@ export default function AdDetailPage() {
     );
   }
 
+  // 이전 화면이 없으면(링크로 바로 들어온 경우) 홈으로 보냅니다.
+  const goBack = () => {
+    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0;
+    if (index > 0) navigate(-1);
+    else navigate('/');
+  };
+
   const category = categoryByDbId(ad.categoryId);
   const mine = user?.id === ad.authorId;
   const hasPhotos = ad.images.length > 0;
@@ -186,6 +195,9 @@ export default function AdDetailPage() {
             <span className={styles.stat}>
               <Icon name="eye" size={16} /> 조회 {ad.viewCount}
             </span>
+            <button type="button" className={styles.shareBtn} onClick={() => setShareOpen(true)}>
+              <Icon name="share" size={18} /> 공유
+            </button>
           </div>
 
           <p className={styles.body}>{ad.body}</p>
@@ -214,6 +226,13 @@ export default function AdDetailPage() {
               </button>
             </div>
           )}
+          <ShareSheet
+            open={shareOpen}
+            onClose={() => setShareOpen(false)}
+            adId={ad.id}
+            title={ad.title}
+            loggedIn={Boolean(user)}
+          />
           <MapChooser
             open={mapOpen}
             onClose={() => setMapOpen(false)}
@@ -242,6 +261,13 @@ export default function AdDetailPage() {
           adAuthorId={ad.authorId}
           onCountChange={(delta) => setCommentCount((count) => Math.max(0, count + delta))}
         />
+      </div>
+
+      {/* 글 맨 아래: 뒤로가기 */}
+      <div className={styles.bottomBar}>
+        <button type="button" className={styles.bottomBack} onClick={goBack}>
+          <span aria-hidden="true">←</span> 뒤로가기
+        </button>
       </div>
     </article>
   );

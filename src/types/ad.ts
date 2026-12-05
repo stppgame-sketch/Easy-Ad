@@ -16,7 +16,8 @@ export type CategoryId =
   | 'job'
   | 'edu'
   | 'hobby'
-  | 'etc';
+  | 'etc'
+  | 'sale';
 
 // 목록에 보여주는 광고 한 건 (가볍게 필요한 항목만)
 export interface AdSummary {

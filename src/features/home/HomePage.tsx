@@ -4,6 +4,7 @@ import { fetchPopularSearches } from '../ads/socialApi';
 import { useAdFeed } from '../ads/useAdFeed';
 import { useRegion } from '../region/RegionContext';
 import { regionScope } from '../region/regionLabel';
+import QuickMenu from '../../components/layout/QuickMenu';
 import CategoryRow from './components/CategoryRow';
 import FeedGrid from './components/FeedGrid';
 import HeroSection from './components/HeroSection';
@@ -80,6 +81,9 @@ return (
           wide
         />
       </section>
+
+      {/* 폰: 하단 메뉴 대신 여기(광고 5개 아래)에 탐색·찜 등 바로가기 */}
+      <QuickMenu />
 
       {/* 2) 지금 가장 핫한 광고 */}
       <div className={styles.block}>

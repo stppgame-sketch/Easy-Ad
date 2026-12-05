@@ -13,6 +13,7 @@ const ICON_FILE: Record<CategoryId, string> = {
   edu: 'service',
   hobby: 'hobby',
   etc: 'etc',
+  sale: 'sale',
 };
 
 // 홈의 카테고리 8개. 누르면 해당 카테고리의 광고 목록(탐색)으로 이동합니다.

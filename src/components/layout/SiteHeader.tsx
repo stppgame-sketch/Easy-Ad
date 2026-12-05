@@ -5,6 +5,7 @@ import Icon from '../ui/Icon';
 import UserAvatar from '../../features/avatar/UserAvatar';
 import { fetchMyAvatar } from '../../features/avatar/avatarApi';
 import { useAuth } from '../../features/auth/AuthContext';
+import { useUnreadCount } from '../../features/notifications/useUnreadCount';
 import { useRegion } from '../../features/region/RegionContext';
 import { regionLabel } from '../../features/region/regionLabel';
 import styles from './SiteHeader.module.css';
@@ -14,6 +15,8 @@ interface SiteHeaderProps {
 }
 
 export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
+  const unread = useUnreadCount();
+  const unreadText = unread > 9 ? '9+' : String(unread);
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const { user } = useAuth();
@@ -66,6 +69,7 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
 
         <Link to="/alerts" className={styles.bell} aria-label="알림">
           <Icon name="bell" size={24} />
+          {unread > 0 && <span className={styles.badge}>{unreadText}</span>}
         </Link>
 
         <Link to="/region" className={styles.region} aria-label="지역 선택">
@@ -100,6 +104,7 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
           <NavLink to="/alerts" className={styles.navItem}>
             <Icon name="bell" size={22} />
             <span>알림</span>
+            {unread > 0 && <span className={styles.badge}>{unreadText}</span>}
           </NavLink>
         </nav>
 

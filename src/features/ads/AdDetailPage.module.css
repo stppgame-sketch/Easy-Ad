@@ -287,3 +287,40 @@
   font-weight: 800;
   color: var(--blue-700);
 }
+
+.shareBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--blue-700);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.bottomBar {
+  display: flex;
+  justify-content: center;
+  margin: 24px 16px 0;
+}
+
+.bottomBack {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: var(--shadow-card);
+}
