@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CATEGORIES } from '../../home/data/categories';
+import InterestRegionField from '../../profile/InterestRegionField';
 import { searchPlaces } from '../../map/geocode';
 import { useRegion } from '../../region/RegionContext';
 import { regionLabel } from '../../region/regionLabel';
@@ -10,10 +11,12 @@ import type { AdDraft } from '../AdDraftContext';
 import { validateAdText, validatePlace } from '../adValidation';
 import { AD_TYPE_OPTIONS, BODY_MAX, CONTACT_MAX, TITLE_MAX } from '../constants';
 import type { PreparedPhoto } from '../imageUtils';
+import type { EditablePhoto } from '../photoTypes';
 import type { AdType, CategoryId } from '../../../types/ad';
 import { isInKorea } from '../../../types/map';
 import type { LocationValue } from '../../../types/map';
 import type { RegionSelection } from '../../../types/region';
+import PhotoEditor from './PhotoEditor';
 import PhotoPicker from './PhotoPicker';
 import styles from './AdForm.module.css';
 
@@ -26,6 +29,7 @@ export interface AdFormValues {
   region: RegionSelection | null;
   location: LocationValue | null; // 지도에서 찍은 정확한 위치 (선택)
   place: string; // 장소: 주소나 이름 (필수)
+  photoItems: EditablePhoto[]; // 수정 화면에서만 사용: 사진 목록(순서대로). 등록 화면에서는 비어 있음
 }
 
 interface TextValues {
@@ -41,7 +45,8 @@ interface AdFormProps {
   initial?: TextValues;
   initialLocation?: LocationValue | null;
   initialPlace?: string;
-  regionText?: string; // 수정 화면에서는 지역을 바꿀 수 없어 이름만 보여줍니다.
+  initialRegion?: RegionSelection | null; // 수정 화면: 지금 광고의 지역
+  initialPhotos?: EditablePhoto[]; // 수정 화면: 지금 올려 둔 사진
   submitLabel: string;
   onSubmit: (values: AdFormValues, photos: PreparedPhoto[]) => Promise<string | null>;
 }
@@ -68,7 +73,8 @@ export default function AdForm({
   initial,
   initialLocation = null,
   initialPlace = '',
-  regionText,
+  initialRegion = null,
+  initialPhotos = [],
   submitLabel,
   onSubmit,
 }: AdFormProps) {
@@ -92,6 +98,9 @@ export default function AdForm({
     else setLocal((current) => ({ ...current, ...change }));
   }
 
+  // 수정 화면 전용 상태: 지역, 사진 목록
+  const [editRegion, setEditRegion] = useState<RegionSelection | null>(initialRegion);
+  const [photoItems, setPhotoItems] = useState<EditablePhoto[]>(initialPhotos);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -122,7 +131,7 @@ export default function AdForm({
     const placeUnchanged = !isCreate && form.place.trim() === initialPlace.trim();
     const location = placeUnchanged
       ? form.location
-      : await findPoint(form.place, isCreate ? (selection?.sigungu?.name ?? '') : '');
+      : await findPoint(form.place, (isCreate ? selection : editRegion)?.sigungu?.name ?? '');
 
     const message = await onSubmit(
       {
@@ -131,9 +140,10 @@ export default function AdForm({
         title: form.title,
         body: form.body,
         contact: form.contact,
-        region: isCreate ? selection : null,
+        region: isCreate ? selection : editRegion,
         location,
         place: form.place.trim(),
+        photoItems: isCreate ? [] : photoItems,
       },
       form.photos,
     );
@@ -191,13 +201,9 @@ export default function AdForm({
               <span aria-hidden="true">›</span>
             </Link>
           ) : (
-            <p className={styles.fixed}>{regionText}</p>
+            <InterestRegionField value={editRegion} onChange={setEditRegion} label="광고" allowDong />
           )}
-          <span className={styles.hint}>
-            {isCreate
-              ? '전국이나 시/도 전체도 괜찮아요. 세부 지역은 정하지 않아도 등록할 수 있어요.'
-              : '지역을 바꾸려면 광고를 새로 올려 주세요.'}
-          </span>
+          <span className={styles.hint}>전국이나 시/도 전체도 괜찮아요. 세부 지역은 정하지 않아도 돼요.</span>
         </div>
 
         <label className={styles.field}>
@@ -256,16 +262,18 @@ export default function AdForm({
         <span className={styles.hint}>입력하면 누구에게나 공개돼요.</span>
       </label>
 
-      {isCreate && (
-        <div className={styles.field}>
-          <span className={styles.label}>사진 (선택)</span>
+      <div className={styles.field}>
+        <span className={styles.label}>사진 (선택)</span>
+        {isCreate ? (
           <PhotoPicker
             photos={form.photos}
             onChange={(next) => patch({ photos: next })}
             disabled={submitting}
           />
-        </div>
-      )}
+        ) : (
+          <PhotoEditor items={photoItems} onChange={setPhotoItems} disabled={submitting} />
+        )}
+      </div>
 
       {error && (
         <p className={styles.error} role="alert">

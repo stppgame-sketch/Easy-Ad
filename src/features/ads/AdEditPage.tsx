@@ -4,7 +4,8 @@ import { useAuth } from '../auth/AuthContext';
 import { categoryByDbId } from '../home/data/categories';
 import AdForm from './components/AdForm';
 import type { AdFormValues } from './components/AdForm';
-import { fetchAdDetail, updateAd } from './adsApi';
+import { fetchAdDetail, updateAd, updateAdPhotos, updateAdRegion } from './adsApi';
+import type { EditablePhoto } from './photoTypes';
 import type { AdDetail } from '../../types/ad';
 import styles from './AdPages.module.css';
 
@@ -38,6 +39,12 @@ export default function AdEditPage() {
     return <p className={styles.info}>내가 올린 광고만 수정할 수 있어요.</p>;
   }
   const original = ad;
+  const initialPhotos: EditablePhoto[] = original.imageRows.map((row, index) => ({
+    kind: 'existing',
+    key: `old-${index}-${row.path}`,
+    path: row.path,
+    thumbPath: row.thumbPath,
+  }));
 
   async function handleSubmit(values: AdFormValues): Promise<string | null> {
     const result = await updateAd(original.id, original, {
@@ -50,6 +57,18 @@ export default function AdEditPage() {
       place: values.place,
     });
     if (result.error) return result.error;
+
+    // 지역과 사진은 바뀐 경우에만 따로 저장합니다. (둘 다 서버가 한 번에 안전하게 처리)
+    const regionError = await updateAdRegion(original.id, original.region, values.region);
+    if (regionError) return regionError;
+    const photoError = await updateAdPhotos(
+      original.authorId,
+      original.id,
+      original.imageRows,
+      values.photoItems,
+    );
+    if (photoError) return photoError;
+
     navigate(`/ads/${original.id}`, { replace: true });
     return null;
   }
@@ -64,7 +83,8 @@ export default function AdEditPage() {
       </div>
       <AdForm
         mode="edit"
-        regionText={original.regionName}
+        initialRegion={original.region}
+        initialPhotos={initialPhotos}
         initialPlace={original.addressText ?? ''}
         initialLocation={
           original.lat !== null && original.lng !== null

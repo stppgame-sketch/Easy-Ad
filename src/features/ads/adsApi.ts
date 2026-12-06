@@ -12,9 +12,10 @@ import type {
   CategoryId,
 } from '../../types/ad';
 import type { LocationValue } from '../../types/map';
-import type { RegionScope } from '../../types/region';
+import type { RegionScope, RegionSelection } from '../../types/region';
 import { BUCKET } from './imageUtils';
 import type { ImageExt, PreparedPhoto } from './imageUtils';
+import type { EditablePhoto } from './photoTypes';
 
 export const PAGE_SIZE = 12; // 한 번에 불러오는 광고 수
 
@@ -65,6 +66,9 @@ interface AdRow {
 }
 
 interface DetailRow extends AdRow {
+  sido_code: string | null;
+  sigungu_code: string | null;
+  region_code: string | null;
   body: string;
   contact: string | null;
   lat: number | null;
@@ -230,13 +234,16 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
   const { data, error } = await client
     .from('ads')
     .select(
-      'id, author_id, type, category_id, region_name, title, body, contact, lat, lng, address_text, status, created_at, like_count, view_count, comment_count, ad_images(path, sort_order)',
+      'id, author_id, type, category_id, region_name, sido_code, sigungu_code, region_code, title, body, contact, lat, lng, address_text, status, created_at, like_count, view_count, comment_count, ad_images(path, thumb_path, sort_order)',
     )
     .eq('id', adId)
     .order('sort_order', { referencedTable: 'ad_images', ascending: true })
     .maybeSingle();
   if (error || !data) return null;
   const row = data as DetailRow;
+
+  // 광고의 지역 이름(시/도·시/군/구·읍/면/동) — 지역 수정 화면에서 현재 값으로 보여줍니다.
+  const region = await fetchAdRegion(client, row.sido_code, row.sigungu_code, row.region_code);
 
   // 작성자 닉네임은 공개용 보기(public_profiles)에서만 읽습니다.
   const { data: author } = await client
@@ -265,7 +272,36 @@ export async function fetchAdDetail(adId: string): Promise<AdDetail | null> {
     viewCount: row.view_count ?? 0,
     commentCount: row.comment_count ?? 0,
     images: (row.ad_images ?? []).map((image) => image.path),
+    imageRows: (row.ad_images ?? []).map((image) => ({
+      path: image.path,
+      thumbPath: image.thumb_path ?? null,
+    })),
+    region,
   };
+}
+
+// 저장된 지역 코드로 지역 이름을 찾아 "고른 지역" 모양으로 만듭니다. (전국이면 null)
+async function fetchAdRegion(
+  client: SupabaseClient,
+  sidoCode: string | null,
+  sigunguCode: string | null,
+  regionCode: string | null,
+): Promise<RegionSelection | null> {
+  if (!sidoCode) return null;
+  const codes = [...new Set([sidoCode, sigunguCode, regionCode].filter((c): c is string => Boolean(c)))];
+  const { data } = await client.from('regions').select('code, name, level').in('code', codes);
+  const rows = (data ?? []) as { code: string; name: string; level: number }[];
+  const byCode = new Map(rows.map((r) => [r.code, r]));
+  const sido = byCode.get(sidoCode);
+  if (!sido) return null;
+  const result: RegionSelection = { sido: { code: sido.code, name: sido.name } };
+  const sigungu = sigunguCode ? byCode.get(sigunguCode) : undefined;
+  if (sigungu) {
+    result.sigungu = { code: sigungu.code, name: sigungu.name };
+    const dong = regionCode ? byCode.get(regionCode) : undefined;
+    if (dong && dong.level === 3) result.dong = { code: dong.code, name: dong.name };
+  }
+  return result;
 }
 
 async function uploadOne(
@@ -389,6 +425,82 @@ export async function updateAd(
   const { error } = await supabase.from('ads').update(changes).eq('id', adId);
   if (error) return { error: friendly(error), changed: false };
   return { error: null, changed: true };
+}
+
+// 광고 지역 수정: 바뀌었을 때만 서버 함수(update_ad_region)로 보냅니다. (서버가 시/도·시/군/구·읍/면/동 조합을 확인)
+const regionKey = (r: RegionSelection | null) =>
+  r ? `${r.sido.code}|${r.sigungu?.code ?? ''}|${r.dong?.code ?? ''}` : '';
+
+export async function updateAdRegion(
+  adId: string,
+  original: RegionSelection | null,
+  next: RegionSelection | null,
+): Promise<string | null> {
+  if (!supabase) return '서버 연결 정보가 없어요.';
+  if (regionKey(original) === regionKey(next)) return null;
+  const { error } = await supabase.rpc('update_ad_region', {
+    p_ad_id: adId,
+    p_sido: next?.sido.code ?? null,
+    p_sigungu: next?.sigungu?.code ?? null,
+    p_dong: next?.dong?.code ?? null,
+    p_name: regionLabel(next),
+  });
+  if (!error) return null;
+  if (error.code === 'PGRST202') return '지역을 고치려면 먼저 DB 설정(SQL 0010)을 실행해야 해요.';
+  if (error.code === '42501') return '권한이 없어요. 내가 올린 광고만 고칠 수 있어요.';
+  return '지역을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+}
+
+// 광고 사진 수정(추가·삭제·순서 바꾸기): 새 사진을 먼저 올리고 → 서버 함수(replace_ad_images)로 목록을
+// 한 번에 바꾼 뒤 → 빠진 사진 파일을 지웁니다. 중간에 실패하면 새로 올린 파일을 치우고 원래대로 둡니다.
+export async function updateAdPhotos(
+  userId: string,
+  adId: string,
+  original: { path: string; thumbPath: string | null }[],
+  items: EditablePhoto[],
+): Promise<string | null> {
+  if (!supabase) return '서버 연결 정보가 없어요.';
+  const client = supabase;
+
+  const unchanged =
+    items.length === original.length &&
+    items.every((item, i) => item.kind === 'existing' && item.path === original[i].path);
+  if (unchanged) return null;
+
+  const uploaded: string[] = [];
+  try {
+    const finalRows: { path: string; thumb_path: string }[] = [];
+    for (const item of items) {
+      if (item.kind === 'existing') {
+        finalRows.push({ path: item.path, thumb_path: item.thumbPath ?? '' });
+        continue;
+      }
+      const base = `${userId}/${adId}/p${item.photo.id}`;
+      const mainPath = `${base}.${item.photo.ext}`;
+      const thumbPath = `${base}_t.${item.photo.ext}`;
+      await uploadOne(client, mainPath, item.photo.main);
+      uploaded.push(mainPath);
+      await uploadOne(client, thumbPath, item.photo.thumb);
+      uploaded.push(thumbPath);
+      finalRows.push({ path: mainPath, thumb_path: thumbPath });
+    }
+
+    const { error } = await client.rpc('replace_ad_images', { p_ad_id: adId, p_items: finalRows });
+    if (error) throw error;
+
+    // 목록에서 빠진 사진 파일 정리 (실패해도 광고에는 영향 없음)
+    const keep = new Set(finalRows.flatMap((row) => [row.path, row.thumb_path]));
+    const removed = original
+      .flatMap((row) => [row.path, row.thumbPath ?? ''])
+      .filter((path) => path !== '' && !keep.has(path));
+    if (removed.length > 0) await client.storage.from(BUCKET).remove(removed);
+    return null;
+  } catch (e) {
+    if (uploaded.length > 0) await client.storage.from(BUCKET).remove(uploaded);
+    const code = (e as { code?: string }).code;
+    if (code === 'PGRST202') return '사진을 고치려면 먼저 DB 설정(SQL 0010)을 실행해야 해요.';
+    return '사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
+  }
 }
 
 // 광고 삭제: 글을 지운 뒤 사진 파일도 함께 지웁니다.

@@ -59,6 +59,8 @@ export interface AdDetail {
   createdAt: string;
   status: AdStatus;
   images: string[]; // 큰 사진 경로 (순서대로)
+  imageRows: { path: string; thumbPath: string | null }[]; // 사진 수정 화면용 (큰 사진·작은 사진 경로)
+  region: RegionSelection | null; // 광고의 지역 (없으면 전국)
 }
 
 // 새 광고를 만들 때 보내는 값
@@ -69,6 +71,6 @@ export interface AdInput {
   body: string;
   contact: string;
   region: RegionSelection | null; // 지역은 선택 사항 (없으면 전국)
-  location: LocationValue | null; // 지도에서 찍은 정확한 위치 (선택)
+  location: LocationValue | null; // 장소 글자로 찾은 대략적인 좌표 ("내 주변" 용, 없을 수 있음)
   place: string; // 장소: 주소나 이름 (필수)
 }
