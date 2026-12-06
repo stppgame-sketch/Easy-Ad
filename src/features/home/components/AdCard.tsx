@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/ui/Icon';
 import { AD_TYPE_LABELS } from '../../ads/constants';
-import { formatTimeAgo } from '../../ads/formatTime';
+import { formatAdTime } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
 import { categoryByDbId } from '../data/categories';
 import type { AdSummary } from '../../../types/ad';
@@ -38,7 +38,7 @@ export default function AdCard({ ad }: AdCardProps) {
           <h3 className={styles.title}>{ad.title}</h3>
           <p className={styles.meta}>
             <span>{ad.regionName}</span>
-            <span className={styles.time}>{formatTimeAgo(ad.createdAt)}</span>
+            <span className={styles.time}>{formatAdTime(ad.createdAt, ad.bumpedAt)}</span>
           </p>
           <div className={styles.foot}>
             <span className={styles.badge}>{AD_TYPE_LABELS[ad.type]}</span>

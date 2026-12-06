@@ -13,6 +13,7 @@ import type {
 } from '../../types/ad';
 import type { LocationValue } from '../../types/map';
 import type { RegionScope, RegionSelection } from '../../types/region';
+import { BUMP_COOLDOWN_HOURS } from './constants';
 import { BUCKET } from './imageUtils';
 import type { ImageExt, PreparedPhoto } from './imageUtils';
 import type { EditablePhoto } from './photoTypes';
@@ -58,6 +59,7 @@ interface AdRow {
   type: AdType;
   category_id: number;
   created_at: string;
+  bumped_at?: string | null;
   status: AdStatus;
   like_count?: number | null;
   view_count?: number | null;
@@ -79,6 +81,9 @@ interface DetailRow extends AdRow {
 const SUMMARY_COLUMNS =
   'id, author_id, title, body, region_name, type, category_id, created_at, status, like_count, view_count, comment_count, ad_images(path, thumb_path, sort_order)';
 
+// 목록(피드)에서만 쓰는 열: 끌어올린 시각(bumped_at)까지 함께 읽습니다. (SQL 0011 실행 후에만 있는 칸)
+const FEED_COLUMNS = `${SUMMARY_COLUMNS}, bumped_at`;
+
 function toSummary(row: AdRow): AdSummary {
   const first = row.ad_images?.[0];
   return {
@@ -89,6 +94,7 @@ function toSummary(row: AdRow): AdSummary {
     type: row.type,
     categoryId: row.category_id,
     createdAt: row.created_at,
+    bumpedAt: row.bumped_at ?? row.created_at,
     status: row.status,
     thumbPath: first ? (first.thumb_path ?? first.path) : null,
     excerpt: (row.body ?? '').replace(/\s+/g, ' ').trim().slice(0, 160),
@@ -152,14 +158,33 @@ function friendly(error: { code?: string }): string {
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-// 광고 목록 (최신순). before 는 "이 시각보다 오래된 광고"를 이어서 불러올 때 사용합니다.
+// SQL 0011(끌어올림)을 아직 실행하지 않았다면 true → 예전 방식(올린 시각 기준)으로 보여줍니다.
+let bumpColumnMissing = false;
+
+// 광고 목록 (최신순 = 끌어올린 시각 기준). before 는 "이 시각보다 오래된 광고"를 이어서 불러올 때 사용합니다.
 export async function fetchAdFeed(
   filters: AdFilters,
   before: string | null,
 ): Promise<AdPage | null> {
-  if (!supabase) return null;
+  const first = await fetchAdFeedOnce(filters, before, !bumpColumnMissing);
+  if (first !== 'missing-column') return first;
+  bumpColumnMissing = true;
+  const retry = await fetchAdFeedOnce(filters, before, false);
+  return retry === 'missing-column' ? null : retry;
+}
 
-  let query = supabase.from('ads').select(SUMMARY_COLUMNS).eq('status', 'active');
+async function fetchAdFeedOnce(
+  filters: AdFilters,
+  before: string | null,
+  useBump: boolean,
+): Promise<AdPage | null | 'missing-column'> {
+  if (!supabase) return null;
+  const sortColumn = useBump ? 'bumped_at' : 'created_at';
+
+  let query = supabase
+    .from('ads')
+    .select(useBump ? FEED_COLUMNS : SUMMARY_COLUMNS)
+    .eq('status', 'active');
 
   if (filters.scope) {
     const column =
@@ -185,21 +210,22 @@ export async function fetchAdFeed(
   }
   // 최신순은 "이 시각보다 오래된 것"으로 이어서 불러옵니다. (인기순은 첫 페이지만 사용)
   const popular = filters.sort === 'popular';
-  if (before && !popular) query = query.lt('created_at', before);
+  if (before && !popular) query = query.lt(sortColumn, before);
 
   const ordered = popular
     ? query
         .order('like_count', { ascending: false })
         .order('view_count', { ascending: false })
         .order('created_at', { ascending: false })
-    : query.order('created_at', { ascending: false });
+    : query.order(sortColumn, { ascending: false });
   const { data, error } = await ordered
     .order('sort_order', { referencedTable: 'ad_images', ascending: true })
     .limit(1, { referencedTable: 'ad_images' })
     .limit(PAGE_SIZE + 1);
 
+  if (error?.code === '42703' && useBump) return 'missing-column';
   if (error || !data) return null;
-  const rows = data as AdRow[];
+  const rows = data as unknown as AdRow[];
   const items = rows.slice(0, PAGE_SIZE).map(toSummary);
   const authors = await fetchAuthors(items.map((item) => item.authorId));
   return {
@@ -501,6 +527,59 @@ export async function updateAdPhotos(
     if (code === 'PGRST202') return '사진을 고치려면 먼저 DB 설정(SQL 0010)을 실행해야 해요.';
     return '사진을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.';
   }
+}
+
+// ---- 글 끌어올림 ----
+export interface BumpResult {
+  ok: boolean;
+  message: string;
+  nextAt?: number; // 다시 끌어올릴 수 있는 시각 (밀리초)
+}
+
+const BUMP_COOLDOWN_MS = BUMP_COOLDOWN_HOURS * 60 * 60 * 1000;
+
+// 내 글을 끌어올릴 수 있게 되는 시각. 알 수 없으면(끌어올림 DB 설정 전 등) null
+export async function fetchBumpTime(adId: string): Promise<number | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from('ads')
+    .select('created_at, bumped_at')
+    .eq('id', adId)
+    .maybeSingle();
+  if (error || !data) return null;
+  const row = data as { created_at: string; bumped_at: string | null };
+  const last = Math.max(
+    new Date(row.created_at).getTime(),
+    row.bumped_at ? new Date(row.bumped_at).getTime() : 0,
+  );
+  return last + BUMP_COOLDOWN_MS;
+}
+
+// 내 글 끌어올리기 (서버 함수 bump_ad 가 내 글인지, 시간이 지났는지 확인합니다)
+export async function bumpAd(adId: string): Promise<BumpResult> {
+  if (!supabase) return { ok: false, message: '서버 연결 정보가 없어요.' };
+  const { data, error } = await supabase.rpc('bump_ad', { p_ad_id: adId });
+  if (error) {
+    if (error.code === 'PGRST202') {
+      return { ok: false, message: '끌어올리기를 쓰려면 먼저 DB 설정(SQL 0011)을 실행해야 해요.' };
+    }
+    return { ok: false, message: '끌어올리지 못했어요. 잠시 후 다시 시도해 주세요.' };
+  }
+  const result = data as { ok?: boolean; reason?: string; next_at?: string } | null;
+  if (result?.ok) {
+    return { ok: true, message: '끌어올렸어요! 목록 맨 위에 올라갔어요.', nextAt: Date.now() + BUMP_COOLDOWN_MS };
+  }
+  if (result?.reason === 'too_soon') {
+    return {
+      ok: false,
+      message: '아직 끌어올릴 수 없어요.',
+      nextAt: result.next_at ? new Date(result.next_at).getTime() : undefined,
+    };
+  }
+  if (result?.reason === 'hidden') {
+    return { ok: false, message: '숨김 처리된 광고는 끌어올릴 수 없어요.' };
+  }
+  return { ok: false, message: '내가 올린 광고만 끌어올릴 수 있어요.' };
 }
 
 // 광고 삭제: 글을 지운 뒤 사진 파일도 함께 지웁니다.

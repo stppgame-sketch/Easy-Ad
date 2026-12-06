@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/ui/Icon';
 import { AD_TYPE_LABELS } from '../../ads/constants';
-import { formatTimeAgo } from '../../ads/formatTime';
+import { formatAdTime } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
 import { categoryByDbId } from '../data/categories';
 import type { AdSummary } from '../../../types/ad';
@@ -47,7 +47,7 @@ export default function FeedCard({ ad }: FeedCardProps) {
           <div className={styles.row}>
             <span className={styles.meta}>
               <strong className={styles.type}>{AD_TYPE_LABELS[ad.type]}</strong> · {ad.regionName || '전국'}
-              <span className={styles.time}> · {formatTimeAgo(ad.createdAt)}</span>
+              <span className={styles.time}> · {formatAdTime(ad.createdAt, ad.bumpedAt)}</span>
             </span>
             <span className={styles.counts}>
               <span aria-label={`조회수 ${ad.viewCount}`}>

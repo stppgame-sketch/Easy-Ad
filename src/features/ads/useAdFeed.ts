@@ -76,7 +76,7 @@ export function useAdFeed({
     const last = items[items.length - 1];
     if (!last || loadingMore) return;
     setLoadingMore(true);
-    const page = await fetchAdFeed(buildFilters(), last.createdAt);
+    const page = await fetchAdFeed(buildFilters(), last.bumpedAt ?? last.createdAt);
     if (page) {
       setItems((current) => [...current, ...page.items]);
       setHasMore(page.hasMore);

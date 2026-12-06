@@ -8,8 +8,8 @@ import MapChooser from '../map/MapChooser';
 import ShareSheet from './components/ShareSheet';
 import CommentSection from './components/CommentSection';
 import { AD_TYPE_LABELS } from './constants';
-import { deleteAd, fetchAdDetail } from './adsApi';
-import { formatTimeAgo } from './formatTime';
+import { bumpAd, deleteAd, fetchAdDetail, fetchBumpTime } from './adsApi';
+import { bumpStatus, formatTimeAgo } from './formatTime';
 import { imageUrl } from './imageUtils';
 import { fetchMyLike, registerView, setLike } from './socialApi';
 import type { AdDetail } from '../../types/ad';
@@ -36,6 +36,9 @@ export default function AdDetailPage() {
   const [commentCount, setCommentCount] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [nextBumpAt, setNextBumpAt] = useState<number | null>(null); // 끌어올릴 수 있게 되는 시각 (내 글일 때만)
+  const [bumping, setBumping] = useState(false);
+  const [bumpMessage, setBumpMessage] = useState<string | null>(null);
 
   const point = useMemo(
     () => (ad && ad.lat !== null && ad.lng !== null ? { lat: ad.lat, lng: ad.lng } : null),
@@ -92,6 +95,29 @@ export default function AdDetailPage() {
       setLikeCount((count) => Math.max(0, count + (next ? -1 : 1)));
       setMessage(error);
     }
+  }
+
+  // 내 글이면 끌어올림 가능 시각을 확인합니다. (알 수 없으면 버튼을 보여주지 않습니다)
+  const bumpAdId = ad && user && ad.authorId === user.id ? ad.id : null;
+  useEffect(() => {
+    if (!bumpAdId) return;
+    let active = true;
+    fetchBumpTime(bumpAdId).then((time) => {
+      if (active) setNextBumpAt(time);
+    });
+    return () => {
+      active = false;
+    };
+  }, [bumpAdId]);
+
+  async function handleBump() {
+    if (!ad || bumping) return;
+    setBumping(true);
+    setBumpMessage(null);
+    const result = await bumpAd(ad.id);
+    setBumping(false);
+    setBumpMessage(result.message);
+    if (result.nextAt !== undefined) setNextBumpAt(result.nextAt);
   }
 
   async function handleDelete() {
@@ -249,6 +275,26 @@ export default function AdDetailPage() {
               <button type="button" className={styles.delete} onClick={handleDelete} disabled={busy}>
                 {busy ? '삭제 중…' : '삭제'}
               </button>
+            </div>
+          )}
+          {mine && nextBumpAt !== null && (
+            <div className={styles.bumpBox}>
+              <button
+                type="button"
+                className={styles.bumpBtn}
+                onClick={handleBump}
+                disabled={bumping || !bumpStatus(nextBumpAt).ready}
+              >
+                {bumping
+                  ? '끌어올리는 중…'
+                  : bumpStatus(nextBumpAt).ready
+                    ? '⬆ 끌어올리기'
+                    : `⬆ ${bumpStatus(nextBumpAt).remaining} 뒤에 끌어올릴 수 있어요`}
+              </button>
+              {bumpMessage && <p className={styles.bumpMsg}>{bumpMessage}</p>}
+              <p className={styles.bumpHint}>
+                올린 지 24시간이 지난 글을 목록 맨 위로 다시 올려요. (올린 시각은 그대로예요)
+              </p>
             </div>
           )}
           {message && <p className={styles.error}>{message}</p>}

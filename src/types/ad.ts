@@ -28,6 +28,7 @@ export interface AdSummary {
   type: AdType;
   categoryId: number; // DB 카테고리 번호
   createdAt: string;
+  bumpedAt?: string; // 마지막으로 끌어올린 시각 (목록 정렬 기준. 없으면 올린 시각)
   status: AdStatus;
   thumbPath: string | null; // 첫 번째 사진(목록용 크기) 경로
   excerpt: string; // 소개글 앞부분

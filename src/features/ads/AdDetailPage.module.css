@@ -324,3 +324,39 @@
   font-weight: 800;
   box-shadow: var(--shadow-card);
 }
+
+.bumpBox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.bumpBtn {
+  height: 48px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, #ff9a1f, #ff7a00);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.bumpBtn:disabled {
+  background: var(--blue-100);
+  color: var(--ink-soft);
+}
+
+.bumpMsg {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--blue-700);
+}
+
+.bumpHint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--ink-faint);
+}
