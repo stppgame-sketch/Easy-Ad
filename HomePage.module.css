@@ -1,0 +1,45 @@
+.block {
+  margin: 16px 16px 0;
+}
+
+.pair,
+.triple {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 13px;
+}
+
+.feedSection {
+  margin: 12px 16px 0;
+}
+
+.latestTitle {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+@media (min-width: 900px) {
+  .block {
+    margin: 20px 30px 0;
+  }
+
+  .feedSection {
+    margin: 22px 30px 0;
+  }
+
+  .latestTitle {
+    margin-bottom: 14px;
+    font-size: 20px;
+  }
+
+  /* 오늘의 발견 | 광고 올리기 안내: 반반 */
+  .pair {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* 시안: 아래 줄 세 칸의 너비가 서로 다릅니다 (내 주변 · 인기 검색어 · TOP 5) */
+  .triple {
+    grid-template-columns: 1.4fr 1.45fr 1fr;
+  }
+}

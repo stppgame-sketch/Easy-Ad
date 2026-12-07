@@ -1,0 +1,16 @@
+.app {
+  min-height: 100dvh;
+  background: var(--blue-50);
+}
+
+.main {
+  max-width: var(--page-max);
+  margin: 0 auto;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 900px) {
+  .main {
+    padding-bottom: 56px;
+  }
+}
