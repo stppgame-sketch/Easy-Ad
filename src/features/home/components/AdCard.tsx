@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import Icon from '../../../components/ui/Icon';
 import { AD_TYPE_LABELS } from '../../ads/constants';
-import { formatAdTime } from '../../ads/formatTime';
+import { formatAdTime, isExpired } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
 import { categoryByDbId } from '../data/categories';
 import type { AdSummary } from '../../../types/ad';
@@ -44,6 +44,7 @@ export default function AdCard({ ad }: AdCardProps) {
             <span className={styles.badge}>{AD_TYPE_LABELS[ad.type]}</span>
             <span className={styles.category}>{category.label}</span>
             {ad.status === 'hidden' && <span className={styles.hidden}>숨김</span>}
+            {isExpired(ad.expiresAt) && <span className={styles.expired}>만료</span>}
           </div>
         </div>
       </article>

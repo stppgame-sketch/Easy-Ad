@@ -158,25 +158,27 @@ function friendly(error: { code?: string }): string {
 
 const escapeLike = (text: string) => text.replace(/[\\%_]/g, (c) => `\\${c}`);
 
-// SQL 0011(끌어올림)을 아직 실행하지 않았다면 true → 예전 방식(올린 시각 기준)으로 보여줍니다.
+// SQL 0011(끌어올림) / 0013(만료)을 아직 실행하지 않았다면 해당 기능 없이 예전 방식으로 보여줍니다.
 let bumpColumnMissing = false;
+let expiryColumnMissing = false;
 
 // 광고 목록 (최신순 = 끌어올린 시각 기준). before 는 "이 시각보다 오래된 광고"를 이어서 불러올 때 사용합니다.
 export async function fetchAdFeed(
   filters: AdFilters,
   before: string | null,
 ): Promise<AdPage | null> {
-  const first = await fetchAdFeedOnce(filters, before, !bumpColumnMissing);
-  if (first !== 'missing-column') return first;
-  bumpColumnMissing = true;
-  const retry = await fetchAdFeedOnce(filters, before, false);
-  return retry === 'missing-column' ? null : retry;
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const result = await fetchAdFeedOnce(filters, before, !bumpColumnMissing, !expiryColumnMissing);
+    if (result !== 'missing-column') return result;
+  }
+  return null;
 }
 
 async function fetchAdFeedOnce(
   filters: AdFilters,
   before: string | null,
   useBump: boolean,
+  useExpiry: boolean,
 ): Promise<AdPage | null | 'missing-column'> {
   if (!supabase) return null;
   const sortColumn = useBump ? 'bumped_at' : 'created_at';
@@ -185,6 +187,8 @@ async function fetchAdFeedOnce(
     .from('ads')
     .select(useBump ? FEED_COLUMNS : SUMMARY_COLUMNS)
     .eq('status', 'active');
+  // 노출 기간이 지난(만료된) 광고는 목록에서 뺍니다.
+  if (useExpiry) query = query.gt('expires_at', new Date().toISOString());
 
   if (filters.scope) {
     const column =
@@ -223,7 +227,11 @@ async function fetchAdFeedOnce(
     .limit(1, { referencedTable: 'ad_images' })
     .limit(PAGE_SIZE + 1);
 
-  if (error?.code === '42703' && useBump) return 'missing-column';
+  if (error?.code === '42703' && (useBump || useExpiry)) {
+    if (useExpiry && error.message.includes('expires_at')) expiryColumnMissing = true;
+    else bumpColumnMissing = true;
+    return 'missing-column';
+  }
   if (error || !data) return null;
   const rows = data as unknown as AdRow[];
   const items = rows.slice(0, PAGE_SIZE).map(toSummary);
@@ -250,7 +258,27 @@ export async function fetchMyAds(userId: string): Promise<AdSummary[] | null> {
     .limit(1, { referencedTable: 'ad_images' })
     .limit(50);
   if (error || !data) return null;
-  return (data as AdRow[]).map(toSummary);
+  const items = (data as AdRow[]).map(toSummary);
+  const expiry = await fetchExpiryMap(items.map((item) => item.id));
+  return items.map((item) => ({ ...item, expiresAt: expiry.get(item.id) }));
+}
+
+// 광고별 노출 종료 시각 (SQL 0013 실행 전이거나 실패하면 빈 값 → 만료 표시 없음)
+async function fetchExpiryMap(ids: string[]): Promise<Map<string, string>> {
+  const map = new Map<string, string>();
+  if (!supabase || ids.length === 0) return map;
+  const { data, error } = await supabase.from('ads').select('id, expires_at').in('id', ids);
+  if (error || !data) return map;
+  for (const row of data as { id: string; expires_at: string }[]) map.set(row.id, row.expires_at);
+  return map;
+}
+
+// 한 광고의 노출 종료 시각(밀리초). 알 수 없으면 null
+export async function fetchAdExpiry(adId: string): Promise<number | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.from('ads').select('expires_at').eq('id', adId).maybeSingle();
+  if (error || !data) return null;
+  return new Date((data as { expires_at: string }).expires_at).getTime();
 }
 
 // 광고 1건 상세. 없거나 볼 수 없으면 null

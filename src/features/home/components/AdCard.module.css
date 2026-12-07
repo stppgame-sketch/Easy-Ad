@@ -92,3 +92,12 @@
   background: #fde8e8;
   color: #b3261e;
 }
+
+.expired {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: #fff4e5;
+  color: #9a5b00;
+  font-size: 12px;
+  font-weight: 800;
+}

@@ -8,8 +8,9 @@ import MapChooser from '../map/MapChooser';
 import ShareSheet from './components/ShareSheet';
 import CommentSection from './components/CommentSection';
 import { AD_TYPE_LABELS } from './constants';
-import { bumpAd, deleteAd, fetchAdDetail, fetchBumpTime } from './adsApi';
-import { bumpStatus, formatTimeAgo } from './formatTime';
+import { bumpAd, deleteAd, fetchAdDetail, fetchAdExpiry, fetchBumpTime } from './adsApi';
+import { AD_TTL_DAYS } from './constants';
+import { bumpStatus, formatTimeAgo, isExpired } from './formatTime';
 import { imageUrl } from './imageUtils';
 import { fetchMyLike, registerView, setLike } from './socialApi';
 import type { AdDetail } from '../../types/ad';
@@ -38,6 +39,7 @@ export default function AdDetailPage() {
   const [shareOpen, setShareOpen] = useState(false);
   const [nextBumpAt, setNextBumpAt] = useState<number | null>(null); // 끌어올릴 수 있게 되는 시각 (내 글일 때만)
   const [bumping, setBumping] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<number | null>(null); // 노출 종료 시각 (알 수 없으면 null)
   const [bumpMessage, setBumpMessage] = useState<string | null>(null);
 
   const point = useMemo(
@@ -97,6 +99,19 @@ export default function AdDetailPage() {
     }
   }
 
+  // 노출 기간 확인 (만료된 글은 읽기 전용으로 보여줍니다)
+  const loadedAdId = ad?.id ?? null;
+  useEffect(() => {
+    if (!loadedAdId) return;
+    let active = true;
+    fetchAdExpiry(loadedAdId).then((time) => {
+      if (active) setExpiresAt(time);
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadedAdId]);
+
   // 내 글이면 끌어올림 가능 시각을 확인합니다. (알 수 없으면 버튼을 보여주지 않습니다)
   const bumpAdId = ad && user && ad.authorId === user.id ? ad.id : null;
   useEffect(() => {
@@ -118,6 +133,7 @@ export default function AdDetailPage() {
     setBumping(false);
     setBumpMessage(result.message);
     if (result.nextAt !== undefined) setNextBumpAt(result.nextAt);
+    if (result.ok) setExpiresAt(Date.now() + AD_TTL_DAYS * 24 * 60 * 60 * 1000); // 끌올하면 다시 노출 기간 시작
   }
 
   async function handleDelete() {
@@ -155,6 +171,7 @@ export default function AdDetailPage() {
 
   const category = categoryByDbId(ad.categoryId);
   const mine = user?.id === ad.authorId;
+  const expired = isExpired(expiresAt);
   const hasPhotos = ad.images.length > 0;
 
   // 위치: 적어 둔 장소(주소나 이름)를 보여주고, 누르면 지도 앱을 고를 수 있습니다.
@@ -196,6 +213,11 @@ export default function AdDetailPage() {
             {ad.status === 'hidden' && <span className={styles.hidden}>숨김</span>}
           </div>
           <h1 className={styles.title}>{ad.title}</h1>
+          {expired && (
+            <p className={styles.expiredNote}>
+              노출 기간이 끝난 광고예요. {mine ? '끌어올리면 다시 노출돼요.' : '댓글과 추천은 할 수 없어요.'}
+            </p>
+          )}
           <p className={styles.meta}>
             <span>{ad.regionName || '전국'}</span>
             <span>{formatTimeAgo(ad.createdAt)}</span>
@@ -210,6 +232,7 @@ export default function AdDetailPage() {
               type="button"
               className={`${styles.likeBtn} ${liked ? styles.liked : ''}`}
               onClick={handleLike}
+              disabled={expired && !mine}
               aria-pressed={liked}
             >
               <Icon name={liked ? 'heartFill' : 'heart'} size={20} />
@@ -293,7 +316,7 @@ export default function AdDetailPage() {
               </button>
               {bumpMessage && <p className={styles.bumpMsg}>{bumpMessage}</p>}
               <p className={styles.bumpHint}>
-                올린 지 24시간이 지난 글을 목록 맨 위로 다시 올려요. (올린 시각은 그대로예요)
+                올린 지 24시간이 지난 글을 목록 맨 위로 다시 올려요. 노출 기간은 {AD_TTL_DAYS}일이에요.
               </p>
             </div>
           )}
@@ -305,6 +328,7 @@ export default function AdDetailPage() {
         <CommentSection
           adId={ad.id}
           adAuthorId={ad.authorId}
+          readOnly={expired && !mine}
           onCountChange={(delta) => setCommentCount((count) => Math.max(0, count + delta))}
         />
       </div>

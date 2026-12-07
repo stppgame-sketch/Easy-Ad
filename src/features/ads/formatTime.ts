@@ -34,3 +34,8 @@ export function formatRemaining(ms: number): string {
 export function bumpStatus(nextAt: number, now: number = Date.now()): { ready: boolean; remaining: string } {
   return now >= nextAt ? { ready: true, remaining: '' } : { ready: false, remaining: formatRemaining(nextAt - now) };
 }
+
+// 노출 기간이 끝났는지 (알 수 없으면 false)
+export function isExpired(expiresAt: number | string | null | undefined, now: number = Date.now()): boolean {
+  return expiresAt != null && new Date(expiresAt).getTime() <= now;
+}

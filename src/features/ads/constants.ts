@@ -25,3 +25,7 @@ export const MAX_PHOTOS = 5;
 // 글 끌어올림: 올린 지(또는 마지막으로 끌어올린 지) 이 시간이 지나야 다시 끌어올릴 수 있습니다.
 // (서버 함수 bump_ad 의 '24 hours' 와 같아야 합니다)
 export const BUMP_COOLDOWN_HOURS = 24;
+
+// 광고 노출 기간: 올린 지(또는 끌어올린 지) 이 기간이 지나면 목록 노출이 끝납니다.
+// (서버 함수 ad_ttl() 의 '10 days' 와 같아야 합니다)
+export const AD_TTL_DAYS = 10;

@@ -10,11 +10,17 @@ import styles from './CommentSection.module.css';
 interface CommentSectionProps {
   adId: string;
   adAuthorId: string;
+  readOnly?: boolean; // 만료된 광고: 댓글 쓰기를 막고 목록만 보여줍니다.
   onCountChange: (delta: number) => void; // 댓글이 늘거나 줄면 숫자를 바꿔 달라고 알립니다.
 }
 
 // 광고 상세의 댓글 목록과 댓글 쓰기
-export default function CommentSection({ adId, adAuthorId, onCountChange }: CommentSectionProps) {
+export default function CommentSection({
+  adId,
+  adAuthorId,
+  readOnly = false,
+  onCountChange,
+}: CommentSectionProps) {
   const { user } = useAuth();
   const [comments, setComments] = useState<AdComment[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -66,7 +72,9 @@ export default function CommentSection({ adId, adAuthorId, onCountChange }: Comm
     <section className={styles.box} aria-label="댓글">
       <h2 className={styles.title}>댓글 {comments?.length ?? 0}</h2>
 
-      {user ? (
+      {readOnly ? (
+        <p className={styles.login}>노출 기간이 끝난 광고라 댓글을 쓸 수 없어요.</p>
+      ) : user ? (
         <div className={styles.write}>
           <textarea
             className={styles.input}

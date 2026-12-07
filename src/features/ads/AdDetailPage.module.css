@@ -360,3 +360,17 @@
   font-size: 12px;
   color: var(--ink-faint);
 }
+
+.expiredNote {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: #fff4e5;
+  color: #9a5b00;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.likeBtn:disabled {
+  opacity: 0.5;
+}
