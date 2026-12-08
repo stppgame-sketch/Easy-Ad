@@ -1,8 +1,0 @@
-/*
-  X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=()
-
-# 빌드된 JS/CSS/그림(파일 이름에 고유 번호가 붙음)은 1년 캐시 → 재방문 시 다시 받지 않아 무료 한도 절약
-/assets/*
-  Cache-Control: public, max-age=31536000, immutable
