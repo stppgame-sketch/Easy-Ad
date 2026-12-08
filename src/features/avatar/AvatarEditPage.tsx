@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import type { AvatarConfig } from '../../components/avatar/AvatarMaker';
+import type { AvatarConfig } from '../../avatar/types';
+import { AvatarBuilder } from '../../components/AvatarBuilder';
 import { useAuth } from '../auth/AuthContext';
 import { providerLabel } from '../auth/providerLabel';
 import { fetchMyAvatar, saveMyAvatar } from './avatarApi';
-import ModuAvatarMaker from './ModuAvatarMaker';
-import { START_AVATAR, isAvatarSet, normalizeAvatar } from './avatarConfig';
+import { configFromStored } from './avatarCode';
 import styles from './AvatarEditPage.module.css';
 
 type LoadState = 'loading' | 'ready' | 'error';
@@ -33,7 +33,7 @@ export default function AvatarEditPage() {
         setState('error');
         return;
       }
-      setInitial(isAvatarSet(result.raw) ? normalizeAvatar(result.raw) : START_AVATAR);
+      setInitial(configFromStored(result.raw)); // 저장된 아바타, 없으면 기본 캐릭터
       setState('ready');
     });
     return () => {
@@ -51,17 +51,19 @@ export default function AvatarEditPage() {
   if (loading) return <p className={styles.info}>확인 중…</p>;
   if (!user) return <Navigate to="/login" replace />;
 
-  async function handleSave(avatar: AvatarConfig) {
-    if (!userId || saving) return;
+  // 빌더에는 저장 성공 여부(true/false)를 돌려줍니다. (실패하면 "저장되었습니다" 문구를 띄우지 않음)
+  async function handleSave(_config: AvatarConfig, code: string): Promise<boolean> {
+    if (!userId || saving) return false;
     setSaving(true);
     setNotice({ kind: 'info', text: '저장하는 중…' });
-    const error = await saveMyAvatar(userId, avatar);
+    const result = await saveMyAvatar(userId, code);
     setSaving(false);
-    setNotice(
-      error
-        ? { kind: 'error', text: error }
-        : { kind: 'ok', text: '아바타를 저장했어요!' },
-    );
+    if (!result.ok) {
+      setNotice({ kind: 'error', text: result.message });
+      return false;
+    }
+    setNotice({ kind: 'ok', text: result.charged ? '아바타를 저장했어요! (100P 사용)' : '아바타를 저장했어요!' });
+    return true;
   }
 
   return (
@@ -74,6 +76,8 @@ export default function AvatarEditPage() {
       </div>
 
       <p className={styles.account}>
+        처음 설정은 무료예요. 다시 설정하면 100포인트가 차감돼요.
+        <br />
         {(user.identities ?? []).map((i) => providerLabel(i.provider)).join('·') || '소셜'} 계정에 저장돼요.
         구글과 카카오로 따로 로그인하면 서로 다른 계정이라 아바타가 따로 저장돼요. (마이 화면에서 로그인을 연결할 수 있어요)
       </p>
@@ -87,7 +91,7 @@ export default function AvatarEditPage() {
 
       {state === 'ready' && initial && (
         <div className={styles.maker}>
-          <ModuAvatarMaker initialAvatar={initial} saving={saving} onSave={handleSave} />
+          <AvatarBuilder initialConfig={initial} saving={saving} onSave={handleSave} />
         </div>
       )}
 
