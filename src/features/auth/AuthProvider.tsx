@@ -38,6 +38,16 @@ export default function AuthProvider({ children }: AuthProviderProps) {
     };
   }, []);
 
+  // 로그인한 사용자마다 하루 한 번 출석 포인트를 받아 둡니다. (SQL 0012 가 없으면 조용히 넘어갑니다)
+  const userId = session?.user.id ?? null;
+  useEffect(() => {
+    if (!supabase || !userId) return;
+    void supabase.rpc('daily_login').then(
+      () => undefined,
+      () => undefined,
+    );
+  }, [userId]);
+
   const value = useMemo(
     () => ({ session, user: session?.user ?? null, loading }),
     [session, loading],

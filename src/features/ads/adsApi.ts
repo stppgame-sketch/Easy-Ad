@@ -404,6 +404,9 @@ export async function createAd(
     })
     .select('id')
     .single();
+  if (error?.message?.includes('insufficient_points')) {
+    return { error: '포인트가 부족해요. 광고를 올리려면 300P가 필요해요.' };
+  }
   if (error || !data) return { error: friendly(error ?? {}) };
   const adId = String(data.id);
 
@@ -606,6 +609,9 @@ export async function bumpAd(adId: string): Promise<BumpResult> {
   }
   if (result?.reason === 'hidden') {
     return { ok: false, message: '숨김 처리된 광고는 끌어올릴 수 없어요.' };
+  }
+  if (result?.reason === 'no_points') {
+    return { ok: false, message: '포인트가 부족해요. 끌어올리려면 150P가 필요해요.' };
   }
   return { ok: false, message: '내가 올린 광고만 끌어올릴 수 있어요.' };
 }
