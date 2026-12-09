@@ -32,7 +32,10 @@ export default function MyPage() {
         )}
       </section>
 
-      <p className={styles.version}>앱 버전 {env.appVersion}</p>
+      <p className={styles.version}>
+        <a href="/privacy.html">개인정보처리방침</a>
+        {' · '}앱 버전 {env.appVersion}
+      </p>
     </>
   );
 }
