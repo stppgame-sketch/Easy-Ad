@@ -614,7 +614,7 @@ export async function bumpAd(adId: string): Promise<BumpResult> {
     return { ok: false, message: '숨김 처리된 광고는 끌어올릴 수 없어요.' };
   }
   if (result?.reason === 'no_points') {
-    return { ok: false, message: '포인트가 부족해요.' };
+    return { ok: false, message: '포인트가 부족해요. 끌어올리려면 150P가 필요해요.' };
   }
   return { ok: false, message: '내가 올린 광고만 끌어올릴 수 있어요.' };
 }

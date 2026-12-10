@@ -17,6 +17,11 @@ export interface LoginResult {
   lucky: number; // 🎲 랜덤 보너스
 }
 
+export interface AttendanceStatus {
+  checkedToday: boolean;
+  streak: number;
+}
+
 export interface LedgerRow {
   id: number;
   amount: number;
@@ -34,6 +39,15 @@ export async function fetchPointStatus(): Promise<PointStatus | null> {
     expiringSoon: row.expiring_soon ?? 0,
     nextExpireAt: row.next_expire_at ?? null,
   };
+}
+
+// 오늘 출석했는지 (포인트는 주지 않음). SQL 0017 전이면 null.
+export async function fetchAttendance(): Promise<AttendanceStatus | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase.rpc('attendance_status');
+  if (error || !data) return null;
+  const row = data as { checked_today?: boolean; streak?: number };
+  return { checkedToday: Boolean(row.checked_today), streak: row.streak ?? 0 };
 }
 
 export async function dailyLogin(): Promise<LoginResult | null> {

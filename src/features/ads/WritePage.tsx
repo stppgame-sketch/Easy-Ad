@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { fetchMyProfile } from '../profile/profileApi';
+import GoalBar from '../points/GoalBar';
 import { usePoints } from '../points/PointsContext';
 import { useAdDraft } from './AdDraftContext';
 import AdForm from './components/AdForm';
@@ -92,6 +93,7 @@ export default function WritePage() {
         </Link>
         <h1 className={styles.title}>광고 등록</h1>
       </div>
+      <GoalBar linked />
       <p className={styles.info}>
         광고를 올리면 300P가 사용돼요.
         {status ? ` (내 포인트 ${status.balance.toLocaleString()}P)` : ''}{' '}

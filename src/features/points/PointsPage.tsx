@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { formatTimeAgo } from '../ads/formatTime';
+import GoalBar from './GoalBar';
 import { usePoints } from './PointsContext';
 import { fetchLedger, fetchMyReferralCode, reasonLabel, registerReferral } from './pointsApi';
 import type { LedgerRow } from './pointsApi';
@@ -72,6 +73,7 @@ export default function PointsPage() {
       <h1 className={styles.title}>내 포인트</h1>
 
       <div className={styles.card}>
+        <GoalBar />
         <span className={styles.msg}>보유 포인트</span>
         <span className={styles.balance}>{status ? `${status.balance.toLocaleString()}P` : '불러오는 중…'}</span>
         {status && status.expiringSoon > 0 && (
@@ -89,7 +91,7 @@ export default function PointsPage() {
           <li>🎲 출석체크 랜덤 보너스: 작은 확률로 70P, 아주 드물게 100P!</li>
           <li>글 안의 ⭐ 포인트 받기 버튼 +4P (같은 글 1회, 하루 최대 20P)</li>
           <li>친구 추천: 친구가 프로필을 완성하거나 첫 광고를 올리면 나 +1,000P, 친구 +500P</li>
-          <li>광고 등록 -300P · 수정·끌어올리기는 무료예요.</li>
+          <li>광고 등록 -300P · 끌어올리기 -150P (24시간에 1번, 맨 위 노출) · 수정은 무료예요.</li>
           <li>포인트는 받은 지 14일이 지나면 사라지고, 최대 1,500P까지 모을 수 있어요.</li>
         </ul>
       </div>

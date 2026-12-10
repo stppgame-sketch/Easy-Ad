@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useAuth } from '../auth/AuthContext';
+import AttendancePopup from './AttendancePopup';
+import type { Celebration } from './AttendancePopup';
 import { PointsContext } from './PointsContext';
-import { POINTS_CHANGED_EVENT, dailyLogin, fetchPointStatus } from './pointsApi';
-import type { PointStatus } from './pointsApi';
+import { POINTS_CHANGED_EVENT, dailyLogin, fetchAttendance, fetchPointStatus } from './pointsApi';
+import type { AttendanceStatus, PointStatus } from './pointsApi';
 import styles from './Points.module.css';
 
-// 로그인하면 하루 한 번 출석 포인트를 받고, 잔액을 불러옵니다. 포인트가 생기면 잠깐 알려 줍니다.
+// 로그인하면 잔액과 오늘 출석 여부를 불러옵니다. 출석 포인트는 "출석체크" 버튼을 눌러야 받습니다.
 export default function PointsProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const userId = user?.id ?? null;
   const [status, setStatus] = useState<PointStatus | null>(null);
+  const [attendance, setAttendance] = useState<AttendanceStatus | null>(null);
+  const [celebration, setCelebration] = useState<Celebration | null>(null);
+  const [checking, setChecking] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
 
@@ -26,43 +31,60 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
     if (next) setStatus(next);
   }, [userId]);
 
-  // 로그인 직후: 출석 → 잔액
   useEffect(() => {
     if (!userId) {
       setStatus(null);
+      setAttendance(null);
       return;
     }
     let active = true;
     void (async () => {
-      const result = await dailyLogin();
+      const [nextStatus, nextAttendance] = await Promise.all([fetchPointStatus(), fetchAttendance()]);
       if (!active) return;
-      if (result?.claimed) {
-        const parts: string[] = [];
-        if (result.login > 0) parts.push(`출석 +${result.login}P`);
-        if (result.bonus > 0) parts.push(`${result.streak}일 연속 +${result.bonus}P`);
-        if (result.lucky > 0) parts.push(`🎲 랜덤 보너스 +${result.lucky}P`);
-        if (parts.length > 0) notify(parts.join(' · '));
-      }
-      const next = await fetchPointStatus();
-      if (active && next) setStatus(next);
+      if (nextStatus) setStatus(nextStatus);
+      setAttendance(nextAttendance);
     })();
     return () => {
       active = false;
     };
-  }, [userId, notify]);
+  }, [userId]);
 
-  // 광고 등록·끌어올리기·아바타 변경 뒤에 숫자를 다시 불러옵니다.
+  const checkIn = useCallback(async () => {
+    if (!userId || checking) return;
+    setChecking(true);
+    const result = await dailyLogin();
+    if (!result) {
+      setChecking(false);
+      notify('출석체크에 실패했어요. 잠시 후 다시 시도해 주세요.');
+      return;
+    }
+    setAttendance({ checkedToday: true, streak: result.streak });
+    if (result.claimed) {
+      const next = await fetchPointStatus();
+      if (next) setStatus(next);
+      setCelebration({ ...result, balance: next?.balance ?? null });
+    } else {
+      notify('오늘은 이미 출석했어요 ✅');
+    }
+    setChecking(false);
+  }, [userId, checking, notify]);
+
+  // 광고 등록·끌어올리기·프로필 저장 뒤에 숫자를 다시 불러옵니다.
   useEffect(() => {
     const onChange = () => void refresh();
     window.addEventListener(POINTS_CHANGED_EVENT, onChange);
     return () => window.removeEventListener(POINTS_CHANGED_EVENT, onChange);
   }, [refresh]);
 
-  const value = useMemo(() => ({ status, refresh, notify }), [status, refresh, notify]);
+  const value = useMemo(
+    () => ({ status, attendance, checking, refresh, notify, checkIn }),
+    [status, attendance, checking, refresh, notify, checkIn],
+  );
 
   return (
     <PointsContext.Provider value={value}>
       {children}
+      {celebration && <AttendancePopup celebration={celebration} onClose={() => setCelebration(null)} />}
       {toast && (
         <div className={styles.toast} role="status">
           {toast}

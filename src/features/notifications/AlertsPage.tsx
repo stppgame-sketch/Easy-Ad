@@ -16,7 +16,11 @@ function messageOf(item: AppNotification): string {
   if (item.kind === 'point_expire') return item.snippet || '곧 만료되는 포인트가 있어요';
   const who = item.actorNickname || '누군가';
   if (item.kind === 'comment') return `${who}님이 내 글에 댓글을 남겼어요`;
-  if (item.kind === 'like') return `${who}님이 내 글에 ♥ 를 눌렀어요`;
+  if (item.kind === 'like') {
+    return item.count > 1
+      ? `${who}님 외 ${item.count - 1}명이 내 글에 ♥ 를 눌렀어요`
+      : `${who}님이 내 글에 ♥ 를 눌렀어요`;
+  }
   return `${who}님이 내 글을 공유했어요`;
 }
 

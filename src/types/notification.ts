@@ -10,4 +10,5 @@ export interface AppNotification {
   snippet: string; // 댓글 알림일 때 댓글 앞부분
   createdAt: string;
   read: boolean;
+  count: number; // 같은 글의 좋아요를 묶은 사람 수 (그 밖의 알림은 1)
 }

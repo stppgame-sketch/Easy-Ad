@@ -7,6 +7,7 @@ import { regionScope } from '../region/regionLabel';
 import QuickMenu from '../../components/layout/QuickMenu';
 import CategoryRow from './components/CategoryRow';
 import FeedGrid from './components/FeedGrid';
+import AttendanceCard from '../points/AttendanceCard';
 import HeroSection from './components/HeroSection';
 import {
   DiscoveryCard,
@@ -68,6 +69,7 @@ export default function HomePage() {
 return (
     <>
       <HeroSection />
+      <AttendanceCard />
       <CategoryRow />
 
       {/* 1) 새로 올라온 광고 처음 5개 */}

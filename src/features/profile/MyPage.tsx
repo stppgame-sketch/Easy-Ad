@@ -11,7 +11,7 @@ export default function MyPage() {
   return (
     <>
       <section className={styles.page}>
-        <h1 className={styles.title}>마이</h1>
+        {!user && <h1 className={styles.title}>마이</h1>}
 
         {loading ? (
           <p className={styles.guestText}>로그인 상태를 확인하고 있어요…</p>

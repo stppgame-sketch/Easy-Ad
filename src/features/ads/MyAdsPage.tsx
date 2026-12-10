@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import AdCard from '../home/components/AdCard';
+import GoalBar from '../points/GoalBar';
 import { fetchMyAds } from './adsApi';
 import type { AdSummary } from '../../types/ad';
 import styles from './AdPages.module.css';
@@ -42,6 +43,8 @@ export default function MyAdsPage() {
         </Link>
         <h1 className={styles.title}>내 광고 관리</h1>
       </div>
+
+      <GoalBar linked />
 
       {state === 'loading' && <p className={styles.info}>불러오는 중…</p>}
       {state === 'error' && <p className={styles.info}>광고를 불러오지 못했어요.</p>}

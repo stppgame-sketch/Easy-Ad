@@ -1,22 +1,42 @@
-.card {
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hero {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 28px 20px;
-  background: var(--surface);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  gap: 4px;
+  padding: 26px 18px 54px;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #3b82f6 0%, #1f6feb 55%, #1556c0 100%);
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(31, 111, 235, 0.28);
+}
+
+.avatarRing {
+  display: grid;
+  place-items: center;
+  width: 132px;
+  height: 132px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.35);
 }
 
 .nickname {
-  font-size: 20px;
+  margin: 10px 0 0;
+  font-size: 22px;
   font-weight: 800;
 }
 
 .provider {
-  font-size: 13px;
-  color: var(--ink-soft);
+  margin: 0;
+  font-size: 12.5px;
+  color: rgba(255, 255, 255, 0.82);
 }
 
 .tags {
@@ -30,83 +50,119 @@
 }
 
 .tag {
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: var(--radius-pill);
-  background: var(--blue-100);
-  color: var(--blue-700);
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
   font-size: 12px;
   font-weight: 700;
 }
 
-.actions {
-  display: flex;
-  gap: 8px;
-  margin-top: 14px;
-}
-
-.edit,
-.logout {
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.edit {
-  background: var(--blue-600);
-  color: #fff;
-}
-
-.logout {
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-soft);
-}
-
-.manage {
-  margin-top: 12px;
-  padding: 10px 18px;
-  border-radius: var(--radius-pill);
-  background: var(--blue-100);
-  color: var(--blue-700);
-  font-size: 14px;
-  font-weight: 800;
-  text-decoration: none;
-}
-
-.linkBox {
+.panel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  width: 100%;
-  margin-top: 14px;
-  padding: 12px;
-  border-radius: var(--radius-sm);
-  background: var(--blue-50);
-}
-
-.linkHint {
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--ink-soft);
-  word-break: keep-all;
-}
-
-.linkButton {
-  padding: 10px 14px;
-  border: 1px solid var(--blue-500);
-  border-radius: var(--radius-sm);
+  gap: 10px;
+  margin: -44px 12px 0;
+  padding: 16px;
+  border-radius: 22px;
   background: var(--surface);
+  box-shadow: 0 10px 26px rgba(20, 33, 61, 0.12);
+}
+
+.panelTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.points {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.pointsLabel {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.pointsValue {
+  font-size: 28px;
+  font-weight: 900;
   color: var(--blue-700);
+}
+
+.attend {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, #ff9a1f, #ff7a00);
+  color: #fff;
   font-size: 14px;
   font-weight: 800;
+  box-shadow: 0 6px 14px rgba(255, 122, 0, 0.26);
 }
 
-.linkError {
-  font-size: 12px;
+.attend:disabled {
+  background: var(--blue-50);
+  color: var(--ink-soft);
+  box-shadow: none;
+}
+
+.soon {
+  margin: 0;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #b3261e;
+  color: #c2410c;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 6px 14px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tileIcon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  font-size: 23px;
+}
+
+.tileLabel {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
   word-break: keep-all;
+}
+
+.logout {
+  align-self: center;
+  margin-top: 4px;
+  padding: 10px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  font-weight: 700;
 }

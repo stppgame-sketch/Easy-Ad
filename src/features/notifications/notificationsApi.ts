@@ -13,18 +13,29 @@ interface NotificationRow {
   snippet: string | null;
   created_at: string;
   read_at: string | null;
+  merged_count?: number | null;
 }
 
 // 내 알림 목록 (최신순). 실패하면 null — (DB 설정 SQL 0009 를 아직 실행하지 않았을 때도 여기로 옵니다)
 export async function fetchNotifications(limit = 50): Promise<AppNotification[] | null> {
   if (!supabase) return null;
-  const { data, error } = await supabase
+  const base = 'id, kind, ad_id, ad_title, actor_nickname, snippet, created_at, read_at';
+  // merged_count(SQL 0017)가 아직 없어도 알림 화면은 열리도록, 실패하면 그 칸 없이 다시 요청합니다.
+  let result: { data: unknown; error: unknown } = await supabase
     .from('notifications')
-    .select('id, kind, ad_id, ad_title, actor_nickname, snippet, created_at, read_at')
+    .select(`${base}, merged_count`)
     .order('created_at', { ascending: false })
     .limit(limit);
+  if (result.error) {
+    result = await supabase
+      .from('notifications')
+      .select(base)
+      .order('created_at', { ascending: false })
+      .limit(limit);
+  }
+  const { data, error } = result;
   if (error || !data) return null;
-  return (data as NotificationRow[]).map((row) => ({
+  return (data as unknown as NotificationRow[]).map((row) => ({
     id: row.id,
     kind: row.kind,
     adId: row.ad_id,
@@ -33,6 +44,7 @@ export async function fetchNotifications(limit = 50): Promise<AppNotification[] 
     snippet: row.snippet ?? '',
     createdAt: row.created_at,
     read: row.read_at !== null,
+    count: Math.max(1, row.merged_count ?? 1),
   }));
 }
 

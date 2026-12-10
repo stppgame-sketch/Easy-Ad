@@ -4,6 +4,7 @@ import Icon from '../../components/ui/Icon';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { useIsAdmin } from '../auth/useIsAdmin';
+import { BUMP_COST } from '../points/pointRules';
 import { useReadPoint } from '../points/useReadReward';
 import pointStyles from '../points/Points.module.css';
 import { categoryByDbId } from '../home/data/categories';
@@ -136,6 +137,7 @@ export default function AdDetailPage() {
 
   async function handleBump() {
     if (!ad || bumping) return;
+    if (!window.confirm(`${BUMP_COST}P를 사용해서 이 광고를 맨 위로 끌어올릴까요?`)) return;
     setBumping(true);
     setBumpMessage(null);
     const result = await bumpAd(ad.id);
@@ -344,12 +346,12 @@ export default function AdDetailPage() {
                 {bumping
                   ? '끌어올리는 중…'
                   : bumpStatus(nextBumpAt).ready
-                    ? '⬆ 끌어올리기'
+                    ? `⬆ 끌어올리기 (${BUMP_COST}P)`
                     : `⬆ ${bumpStatus(nextBumpAt).remaining} 뒤에 끌어올릴 수 있어요`}
               </button>
               {bumpMessage && <p className={styles.bumpMsg}>{bumpMessage}</p>}
               <p className={styles.bumpHint}>
-                올린 지 24시간이 지난 글을 목록 맨 위로 다시 올려요. 노출 기간은 {AD_TTL_DAYS}일이에요.
+                올린 지 24시간이 지난 글을 {BUMP_COST}P로 목록 맨 위에 다시 올려요. 24시간에 한 번만 가능해요. 노출 기간은 {AD_TTL_DAYS}일이에요.
               </p>
             </div>
           )}
