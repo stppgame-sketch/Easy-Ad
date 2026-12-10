@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import Icon from '../../components/ui/Icon';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
+import { useIsAdmin } from '../auth/useIsAdmin';
+import { useReadReward } from '../points/useReadReward';
 import { categoryByDbId } from '../home/data/categories';
 import MapChooser from '../map/MapChooser';
 import ShareSheet from './components/ShareSheet';
@@ -28,6 +30,7 @@ export default function AdDetailPage() {
   const { id = '' } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   const [state, setState] = useState<LoadState>('loading');
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,6 +114,11 @@ export default function AdDetailPage() {
       active = false;
     };
   }, [loadedAdId]);
+
+  // 남의 글을 10초 읽으면 포인트 적립 (내 글·만료 글·숨김 글은 제외)
+  const rewardAdId =
+    user && ad && ad.authorId !== user.id && ad.status === 'active' && !isExpired(expiresAt) ? ad.id : null;
+  useReadReward(rewardAdId);
 
   // 내 글이면 끌어올림 가능 시각을 확인합니다. (알 수 없으면 버튼을 보여주지 않습니다)
   const bumpAdId = ad && user && ad.authorId === user.id ? ad.id : null;
@@ -300,6 +308,13 @@ export default function AdDetailPage() {
               </button>
             </div>
           )}
+          {!mine && isAdmin && (
+            <div className={styles.actions}>
+              <button type="button" className={styles.delete} onClick={handleDelete} disabled={busy}>
+                {busy ? '삭제 중…' : '관리자 삭제'}
+              </button>
+            </div>
+          )}
           {mine && nextBumpAt !== null && (
             <div className={styles.bumpBox}>
               <button
@@ -311,12 +326,12 @@ export default function AdDetailPage() {
                 {bumping
                   ? '끌어올리는 중…'
                   : bumpStatus(nextBumpAt).ready
-                    ? '⬆ 끌어올리기'
+                    ? '⬆ 끌어올리기 (150P)'
                     : `⬆ ${bumpStatus(nextBumpAt).remaining} 뒤에 끌어올릴 수 있어요`}
               </button>
               {bumpMessage && <p className={styles.bumpMsg}>{bumpMessage}</p>}
               <p className={styles.bumpHint}>
-                올린 지 24시간이 지난 글을 목록 맨 위로 다시 올려요. 노출 기간은 {AD_TTL_DAYS}일이에요.
+                올린 지 24시간이 지난 글을 150P로 목록 맨 위에 다시 올려요. 노출 기간은 {AD_TTL_DAYS}일이에요.
               </p>
             </div>
           )}

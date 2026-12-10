@@ -6,6 +6,7 @@ import AvatarEditPage from './features/avatar/AvatarEditPage';
 import ExplorePage from './features/explore/ExplorePage';
 import FavoritesPage from './features/favorites/FavoritesPage';
 import HomePage from './features/home/HomePage';
+import PointsPage from './features/points/PointsPage';
 import InterestRegionSync from './features/region/InterestRegionSync';
 import RegionPage from './features/region/RegionPage';
 import AdDetailPage from './features/ads/AdDetailPage';
@@ -40,6 +41,7 @@ export default function App() {
         <Route path="my/edit" element={<ProfileEditPage />} />
         <Route path="my/ads" element={<MyAdsPage />} />
         <Route path="my/avatar" element={<AvatarEditPage />} />
+        <Route path="my/points" element={<PointsPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
       </Routes>

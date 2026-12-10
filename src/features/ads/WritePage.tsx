@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { fetchMyProfile } from '../profile/profileApi';
+import { usePoints } from '../points/PointsContext';
 import { useAdDraft } from './AdDraftContext';
 import AdForm from './components/AdForm';
 import type { AdFormValues } from './components/AdForm';
@@ -15,6 +16,7 @@ export default function WritePage() {
   const navigate = useNavigate();
   const { user, loading } = useAuth();
   const { clear } = useAdDraft();
+  const { status } = usePoints();
   const [nameState, setNameState] = useState<NameState>('checking');
   const userId = user?.id;
 
@@ -90,6 +92,11 @@ export default function WritePage() {
         </Link>
         <h1 className={styles.title}>광고 등록</h1>
       </div>
+      <p className={styles.info}>
+        광고를 올리면 300P가 사용돼요.
+        {status ? ` (내 포인트 ${status.balance.toLocaleString()}P)` : ''}{' '}
+        {status && status.balance < 300 && <Link to="/my/points">포인트 받는 방법</Link>}
+      </p>
       <AdForm mode="create" submitLabel="등록하기" onSubmit={handleSubmit} />
     </section>
   );

@@ -1,3 +1,4 @@
+import { announcePointsChanged } from '../points/pointsApi';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase } from '../../lib/supabase';
 import { categoryByDbId, dbIdFromCategory } from '../home/data/categories';
@@ -428,6 +429,7 @@ export async function createAd(
       const { error: imageError } = await client.from('ad_images').insert(rows);
       if (imageError) throw imageError;
     }
+    announcePointsChanged(); // 등록으로 쓴 포인트 숫자를 다시 불러옵니다.
     return { id: adId };
   } catch {
     if (uploaded.length > 0) await client.storage.from(BUCKET).remove(uploaded);
@@ -598,6 +600,7 @@ export async function bumpAd(adId: string): Promise<BumpResult> {
   }
   const result = data as { ok?: boolean; reason?: string; next_at?: string } | null;
   if (result?.ok) {
+    announcePointsChanged();
     return { ok: true, message: '끌어올렸어요! 목록 맨 위에 올라갔어요.', nextAt: Date.now() + BUMP_COOLDOWN_MS };
   }
   if (result?.reason === 'too_soon') {

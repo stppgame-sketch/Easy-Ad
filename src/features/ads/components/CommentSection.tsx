@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import UserAvatar from '../../avatar/UserAvatar';
 import { useAuth } from '../../auth/AuthContext';
+import { useIsAdmin } from '../../auth/useIsAdmin';
 import { addComment, deleteComment, fetchComments } from '../socialApi';
 import type { AdComment } from '../socialApi';
 import { formatTimeAgo } from '../formatTime';
@@ -22,6 +23,7 @@ export default function CommentSection({
   onCountChange,
 }: CommentSectionProps) {
   const { user } = useAuth();
+  const isAdmin = useIsAdmin();
   const [comments, setComments] = useState<AdComment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
@@ -110,7 +112,7 @@ export default function CommentSection({
       {comments && comments.length > 0 && (
         <ul className={styles.list}>
           {comments.map((comment) => {
-            const canDelete = user?.id === comment.authorId || user?.id === adAuthorId;
+            const canDelete = isAdmin || user?.id === comment.authorId || user?.id === adAuthorId;
             return (
               <li key={comment.id} className={styles.item}>
                 <UserAvatar avatar={comment.authorAvatar} size={36} />

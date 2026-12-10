@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 import { clearAuthorCache } from '../ads/adsApi';
+import { announcePointsChanged } from '../points/pointsApi';
 import { toStoredAvatar } from './avatarCode';
 
 export type AvatarLoad = { status: 'ok'; raw: unknown } | { status: 'error' };
@@ -56,6 +57,7 @@ export async function saveMyAvatar(userId: string, code: string): Promise<Avatar
     charged = Boolean(result.charged);
   }
 
+  if (charged) announcePointsChanged();
   clearAuthorCache(); // 광고 목록의 작성자 아바타에도 바로 반영되도록
   window.dispatchEvent(new Event('modu-ad:avatar-changed')); // 상단 헤더의 내 아바타도 갱신
   return { ok: true, charged };

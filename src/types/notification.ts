@@ -1,4 +1,4 @@
-export type NotificationKind = 'comment' | 'like' | 'share';
+export type NotificationKind = 'comment' | 'like' | 'share' | 'point_expire';
 
 // 내 글에 대한 알림 한 건
 export interface AppNotification {

@@ -5,6 +5,7 @@ import UserAvatar from '../avatar/UserAvatar';
 import { signOut } from '../auth/authApi';
 import { providerLabel } from '../auth/providerLabel';
 import { CATEGORIES } from '../home/data/categories';
+import { usePoints } from '../points/PointsContext';
 import { supabase } from '../../lib/supabase';
 import styles from './ProfileCard.module.css';
 
@@ -22,6 +23,7 @@ interface CardProfile {
 export default function ProfileCard({ user }: ProfileCardProps) {
   const [profile, setProfile] = useState<CardProfile | null>(null);
   const userId = user.id;
+  const { status } = usePoints();
 
   useEffect(() => {
     if (!supabase) return;
@@ -74,6 +76,9 @@ export default function ProfileCard({ user }: ProfileCardProps) {
 
       <Link to="/my/avatar" className={styles.manage}>
         아바타 꾸미기
+      </Link>
+      <Link to="/my/points" className={styles.manage}>
+        내 포인트{status ? ` ${status.balance.toLocaleString()}P` : ''}
       </Link>
       <Link to="/my/ads" className={styles.manage}>
         내 광고 관리

@@ -13,6 +13,7 @@ import styles from './AlertsPage.module.css';
 type LoadState = 'loading' | 'ready' | 'error';
 
 function messageOf(item: AppNotification): string {
+  if (item.kind === 'point_expire') return item.snippet || '곧 만료되는 포인트가 있어요';
   const who = item.actorNickname || '누군가';
   if (item.kind === 'comment') return `${who}님이 내 글에 댓글을 남겼어요`;
   if (item.kind === 'like') return `${who}님이 내 글에 ♥ 를 눌렀어요`;
@@ -67,12 +68,15 @@ export default function AlertsPage() {
         <ul className={styles.list}>
           {items.map((item) => (
             <li key={item.id}>
-              <Link to={item.adId ? `/ads/${item.adId}` : '/'} className={styles.item}>
+              <Link
+                to={item.kind === 'point_expire' ? '/my/points' : item.adId ? `/ads/${item.adId}` : '/'}
+                className={styles.item}
+              >
                 <span className={item.read ? styles.dotOff : styles.dot} aria-hidden="true" />
                 <span className={styles.text}>
                   <strong>{messageOf(item)}</strong>
-                  {item.snippet && <span className={styles.snippet}>“{item.snippet}”</span>}
-                  <span className={styles.adTitle}>{item.adTitle}</span>
+                  {item.kind !== 'point_expire' && item.snippet && <span className={styles.snippet}>“{item.snippet}”</span>}
+                  {item.kind !== 'point_expire' && <span className={styles.adTitle}>{item.adTitle}</span>}
                 </span>
                 <span className={styles.time}>{formatTimeAgo(item.createdAt)}</span>
               </Link>
