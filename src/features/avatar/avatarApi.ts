@@ -50,7 +50,7 @@ export async function saveMyAvatar(userId: string, code: string): Promise<Avatar
         ok: false,
         message:
           result?.reason === 'no_points'
-            ? '포인트가 부족해요. 아바타를 다시 설정하려면 100P가 필요해요.'
+            ? '포인트가 부족해요.'
             : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.',
       };
     }

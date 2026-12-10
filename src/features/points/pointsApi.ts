@@ -14,6 +14,7 @@ export interface LoginResult {
   streak: number;
   login: number;
   bonus: number;
+  lucky: number; // 🎲 랜덤 보너스
 }
 
 export interface LedgerRow {
@@ -39,28 +40,40 @@ export async function dailyLogin(): Promise<LoginResult | null> {
   if (!supabase) return null;
   const { data, error } = await supabase.rpc('daily_login');
   if (error || !data) return null;
-  const row = data as { claimed?: boolean; streak?: number; login?: number; bonus?: number };
+  const row = data as { claimed?: boolean; streak?: number; login?: number; bonus?: number; lucky?: number };
   return {
     claimed: Boolean(row.claimed),
     streak: row.streak ?? 0,
     login: row.login ?? 0,
     bonus: row.bonus ?? 0,
+    lucky: row.lucky ?? 0,
   };
 }
 
-export async function readStart(adId: string): Promise<boolean> {
-  if (!supabase) return false;
+export type ReadStart = 'claimable' | 'already' | 'daily_limit' | 'none';
+
+// 글을 열 때 호출: 포인트 버튼을 보여줄 수 있는지 서버가 알려 줍니다.
+export async function readStart(adId: string): Promise<ReadStart> {
+  if (!supabase) return 'none';
   const { data, error } = await supabase.rpc('read_start', { p_ad_id: adId });
-  if (error || !data) return false;
-  return Boolean((data as { ok?: boolean }).ok);
+  if (error || !data) return 'none';
+  const row = data as { ok?: boolean; claimable?: boolean; reason?: string };
+  if (!row.ok) return 'none';
+  if (row.claimable) return 'claimable';
+  return row.reason === 'daily_limit' ? 'daily_limit' : 'already';
 }
 
-export async function readClaim(adId: string): Promise<{ granted: number; tooEarly: boolean }> {
-  if (!supabase) return { granted: 0, tooEarly: false };
+export interface ReadClaim {
+  granted: number;
+  reason: string | null; // too_early · already · daily_limit · invalid …
+}
+
+export async function readClaim(adId: string): Promise<ReadClaim> {
+  if (!supabase) return { granted: 0, reason: 'error' };
   const { data, error } = await supabase.rpc('read_claim', { p_ad_id: adId });
-  if (error || !data) return { granted: 0, tooEarly: false };
+  if (error || !data) return { granted: 0, reason: 'error' };
   const row = data as { ok?: boolean; reason?: string; granted?: number };
-  return { granted: row.ok ? (row.granted ?? 0) : 0, tooEarly: row.reason === 'too_early' };
+  return { granted: row.ok ? (row.granted ?? 0) : 0, reason: row.ok ? null : (row.reason ?? 'error') };
 }
 
 // 추천 코드 등록. 문제가 있을 때만 안내 문구를 돌려줍니다.
@@ -119,9 +132,11 @@ export async function fetchLedger(limit = 30): Promise<LedgerRow[] | null> {
 
 const REASON_LABELS: Record<string, string> = {
   signup: '가입 선물',
+  profile_complete: '프로필 완성',
+  login_lucky: '🎲 출석 랜덤 보너스',
   login: '출석',
   login_bonus: '7일 연속 출석 보너스',
-  read: '광고 읽기',
+  read: '글 열람 포인트',
   referral_referrer: '친구 추천 보상',
   referral_invitee: '추천 코드 가입 보상',
   post: '광고 등록',

@@ -1,3 +1,4 @@
+import { announcePointsChanged } from '../points/pointsApi';
 import { supabase } from '../../lib/supabase';
 import { parseRegionSelection } from '../region/regionParse';
 import { DEFAULT_NOTIFY } from '../../types/profile';
@@ -73,7 +74,10 @@ export async function updateMyProfile(
 
   const { error } = await supabase.from('profiles').update(payload).eq('id', userId);
 
-  if (!error) return null;
+  if (!error) {
+    announcePointsChanged(); // 프로필 완성 포인트가 들어왔을 수 있어요.
+    return null;
+  }
   if (error.code === '23505') return '이미 사용 중인 닉네임이에요.';
   if (error.code === '23514') return '입력한 내용이 규칙에 맞지 않아요.';
   if (error.message.includes('interest_region')) {

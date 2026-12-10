@@ -37,14 +37,11 @@ export default function PointsProvider({ children }: { children: ReactNode }) {
       const result = await dailyLogin();
       if (!active) return;
       if (result?.claimed) {
-        const total = result.login + result.bonus;
-        if (total > 0) {
-          notify(
-            result.bonus > 0
-              ? `출석 +${result.login}P, ${result.streak}일 연속 보너스 +${result.bonus}P 🎉`
-              : `출석 포인트 +${result.login}P`,
-          );
-        }
+        const parts: string[] = [];
+        if (result.login > 0) parts.push(`출석 +${result.login}P`);
+        if (result.bonus > 0) parts.push(`${result.streak}일 연속 +${result.bonus}P`);
+        if (result.lucky > 0) parts.push(`🎲 랜덤 보너스 +${result.lucky}P`);
+        if (parts.length > 0) notify(parts.join(' · '));
       }
       const next = await fetchPointStatus();
       if (active && next) setStatus(next);
