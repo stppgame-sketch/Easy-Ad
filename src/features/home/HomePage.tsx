@@ -69,8 +69,8 @@ export default function HomePage() {
 return (
     <>
       <HeroSection />
-      <AttendanceCard />
       <CategoryRow />
+      <AttendanceCard />
 
       {/* 1) 새로 올라온 광고 처음 5개 */}
       <section className={styles.feedSection} aria-label="새로 올라온 광고">
