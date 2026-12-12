@@ -14,6 +14,9 @@ import AdEditPage from './features/ads/AdEditPage';
 import MyAdsPage from './features/ads/MyAdsPage';
 import WritePage from './features/ads/WritePage';
 import AlertsPage from './features/notifications/AlertsPage';
+import AdminPage from './features/moderation/AdminPage';
+import BlocksPage from './features/moderation/BlocksPage';
+import DeleteAccountPage from './features/moderation/DeleteAccountPage';
 import MyPage from './features/profile/MyPage';
 import ProfileEditPage from './features/profile/ProfileEditPage';
 
@@ -42,6 +45,9 @@ export default function App() {
         <Route path="my/ads" element={<MyAdsPage />} />
         <Route path="my/avatar" element={<AvatarEditPage />} />
         <Route path="my/points" element={<PointsPage />} />
+        <Route path="my/blocks" element={<BlocksPage />} />
+        <Route path="my/delete" element={<DeleteAccountPage />} />
+        <Route path="admin" element={<AdminPage />} />
         <Route path="*" element={<HomePage />} />
       </Route>
       </Routes>

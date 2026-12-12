@@ -2,11 +2,13 @@ import { Link } from 'react-router-dom';
 import Mascot from '../../components/ui/Mascot';
 import { env } from '../../lib/env';
 import { useAuth } from '../auth/AuthContext';
+import { useIsAdmin } from '../auth/useIsAdmin';
 import ProfileCard from './ProfileCard';
 import styles from './MyPage.module.css';
 
 export default function MyPage() {
   const { user, loading } = useAuth();
+  const isAdmin = useIsAdmin();
 
   return (
     <>
@@ -33,9 +35,25 @@ export default function MyPage() {
       </section>
 
       <p className={styles.version}>
+        <a href="/terms.html">이용약관</a>
+        {' · '}
         <a href="/privacy.html">개인정보처리방침</a>
-        {' · '}앱 버전 {env.appVersion}
+        {user && (
+          <>
+            {' · '}
+            <Link to="/my/blocks">차단 관리</Link>
+            {' · '}
+            <Link to="/my/delete">회원 탈퇴</Link>
+          </>
+        )}
+        {isAdmin && (
+          <>
+            {' · '}
+            <Link to="/admin">관리자</Link>
+          </>
+        )}
       </p>
+      <p className={styles.version}>앱 버전 {env.appVersion}</p>
     </>
   );
 }

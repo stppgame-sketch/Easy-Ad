@@ -146,3 +146,10 @@
   font-size: 12px;
   color: var(--ink-faint);
 }
+
+.tools {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+}

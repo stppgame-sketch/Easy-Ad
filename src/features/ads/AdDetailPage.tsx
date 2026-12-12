@@ -4,6 +4,9 @@ import Icon from '../../components/ui/Icon';
 import UserAvatar from '../avatar/UserAvatar';
 import { useAuth } from '../auth/AuthContext';
 import { useIsAdmin } from '../auth/useIsAdmin';
+import ReportDialog from '../moderation/ReportDialog';
+import { blockUser } from '../moderation/moderationApi';
+import { usePoints } from '../points/PointsContext';
 import { BUMP_COST } from '../points/pointRules';
 import { useReadPoint } from '../points/useReadReward';
 import pointStyles from '../points/Points.module.css';
@@ -33,6 +36,8 @@ export default function AdDetailPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const isAdmin = useIsAdmin();
+  const { notify } = usePoints();
+  const [reportOpen, setReportOpen] = useState(false);
   const [state, setState] = useState<LoadState>('loading');
   const [ad, setAd] = useState<AdDetail | null>(null);
   const [busy, setBusy] = useState(false);
@@ -145,6 +150,18 @@ export default function AdDetailPage() {
     setBumpMessage(result.message);
     if (result.nextAt !== undefined) setNextBumpAt(result.nextAt);
     if (result.ok) setExpiresAt(Date.now() + AD_TTL_DAYS * 24 * 60 * 60 * 1000); // 끌올하면 다시 노출 기간 시작
+  }
+
+  async function handleBlockAuthor() {
+    if (!ad || !user) return;
+    if (!window.confirm(`${ad.authorNickname ?? '작성자'}님을 차단할까요? 이 사용자의 광고와 댓글이 보이지 않아요.`)) return;
+    const error = await blockUser(user.id, ad.authorId);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    notify('차단했어요. 차단 관리는 마이 화면에서 할 수 있어요.');
+    navigate('/', { replace: true });
   }
 
   async function handleDelete() {
@@ -327,6 +344,26 @@ export default function AdDetailPage() {
                 {busy ? '삭제 중…' : '삭제'}
               </button>
             </div>
+          )}
+          {!mine && user && (
+            <div className={styles.actions}>
+              <button type="button" className={styles.delete} onClick={() => setReportOpen(true)}>
+                🚨 신고
+              </button>
+              <button type="button" className={styles.delete} onClick={handleBlockAuthor}>
+                🚫 작성자 차단
+              </button>
+            </div>
+          )}
+          {reportOpen && (
+            <ReportDialog
+              adId={ad.id}
+              commentId={null}
+              onClose={(done) => {
+                setReportOpen(false);
+                if (done) notify('신고가 접수됐어요. 확인 후 조치할게요.');
+              }}
+            />
           )}
           {!mine && isAdmin && (
             <div className={styles.actions}>

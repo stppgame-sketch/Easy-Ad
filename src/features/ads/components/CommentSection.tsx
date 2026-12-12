@@ -3,6 +3,9 @@ import { Link } from 'react-router-dom';
 import UserAvatar from '../../avatar/UserAvatar';
 import { useAuth } from '../../auth/AuthContext';
 import { useIsAdmin } from '../../auth/useIsAdmin';
+import ReportDialog from '../../moderation/ReportDialog';
+import { blockUser } from '../../moderation/moderationApi';
+import { usePoints } from '../../points/PointsContext';
 import { addComment, deleteComment, fetchComments } from '../socialApi';
 import type { AdComment } from '../socialApi';
 import { formatTimeAgo } from '../formatTime';
@@ -24,6 +27,8 @@ export default function CommentSection({
 }: CommentSectionProps) {
   const { user } = useAuth();
   const isAdmin = useIsAdmin();
+  const { notify } = usePoints();
+  const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [comments, setComments] = useState<AdComment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
@@ -70,6 +75,18 @@ export default function CommentSection({
     await load();
   }
 
+  async function handleBlock(authorId: string, nickname: string | null) {
+    if (!user) return;
+    if (!window.confirm(`${nickname ?? '이 사용자'}님을 차단할까요? 이 사용자의 광고와 댓글이 보이지 않아요.`)) return;
+    const error = await blockUser(user.id, authorId);
+    if (error) {
+      setMessage(error);
+      return;
+    }
+    notify('차단했어요. 차단 관리는 마이 화면에서 할 수 있어요.');
+    await load();
+  }
+
   return (
     <section className={styles.box} aria-label="댓글">
       <h2 className={styles.title}>댓글 {comments?.length ?? 0}</h2>
@@ -112,7 +129,9 @@ export default function CommentSection({
       {comments && comments.length > 0 && (
         <ul className={styles.list}>
           {comments.map((comment) => {
-            const canDelete = isAdmin || user?.id === comment.authorId || user?.id === adAuthorId;
+            // 남이 쓴 댓글은 지울 수 없어요. (본인과 관리자만)
+            const canDelete = isAdmin || user?.id === comment.authorId;
+            const canReport = Boolean(user) && user?.id !== comment.authorId;
             return (
               <li key={comment.id} className={styles.item}>
                 <UserAvatar avatar={comment.authorAvatar} size={36} />
@@ -124,20 +143,47 @@ export default function CommentSection({
                   </div>
                   <p className={styles.body}>{comment.body}</p>
                 </div>
-                {canDelete && (
-                  <button
-                    type="button"
-                    className={styles.delete}
-                    onClick={() => handleDelete(comment.id)}
-                    aria-label="댓글 삭제"
-                  >
-                    삭제
-                  </button>
-                )}
+                <div className={styles.tools}>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      className={styles.delete}
+                      onClick={() => handleDelete(comment.id)}
+                      aria-label="댓글 삭제"
+                    >
+                      삭제
+                    </button>
+                  )}
+                  {canReport && (
+                    <>
+                      <button type="button" className={styles.delete} onClick={() => setReportTarget(comment.id)}>
+                        신고
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.delete}
+                        onClick={() => handleBlock(comment.authorId, comment.authorNickname)}
+                      >
+                        차단
+                      </button>
+                    </>
+                  )}
+                </div>
               </li>
             );
           })}
         </ul>
+      )}
+
+      {reportTarget && (
+        <ReportDialog
+          adId={adId}
+          commentId={reportTarget}
+          onClose={(done) => {
+            setReportTarget(null);
+            if (done) notify('신고가 접수됐어요. 확인 후 조치할게요.');
+          }}
+        />
       )}
     </section>
   );

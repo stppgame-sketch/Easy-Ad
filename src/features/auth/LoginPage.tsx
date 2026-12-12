@@ -68,6 +68,9 @@ export default function LoginPage() {
         {!isSupabaseConfigured && (
           <p className={styles.error}>서버 연결 정보가 아직 없어요.</p>
         )}
+        <p className={styles.note}>
+          시작하면 <a href="/terms.html">이용약관</a>과 <a href="/privacy.html">개인정보처리방침</a>에 동의한 것으로 봐요.
+        </p>
         <p className={styles.note}>지금은 테스트 중인 서비스예요.</p>
       </div>
     </div>
