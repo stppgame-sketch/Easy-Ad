@@ -34,7 +34,7 @@
   color: var(--ink-soft);
 }
 
-/* 새 아바타 꾸미기 화면 (ModuAvatarMaker) 을 감싸는 자리 */
+/* 아바타 옷장 화면을 감싸는 자리 */
 .maker {
   margin-bottom: 8px;
 }

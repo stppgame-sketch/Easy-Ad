@@ -1,0 +1,24 @@
+GitHub 에서 아래 파일(폴더)을 삭제하세요. (예전 아바타)
+
+docs/avatar.md
+src/avatar/avatar.css
+src/avatar/codec.ts
+src/avatar/exporter.ts
+src/avatar/index.ts
+src/avatar/palettes.ts
+src/avatar/randomizer.ts
+src/avatar/renderer.ts
+src/avatar/types.ts
+src/components/AvatarBuilder.tsx
+src/components/AvatarView.tsx
+src/components/avatar/AvatarMaker.d.ts
+src/components/avatar/AvatarMaker.jsx
+src/components/avatar/avatar-default.json
+src/components/avatar/avatar-maker.css
+src/features/avatar/ModuAvatar.tsx
+src/features/avatar/ModuAvatarMaker.module.css
+src/features/avatar/ModuAvatarMaker.tsx
+src/features/avatar/avatarArt.ts
+src/features/avatar/avatarCatalog.ts
+src/features/avatar/avatarCode.ts
+src/features/avatar/avatarConfig.ts

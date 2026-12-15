@@ -157,6 +157,7 @@ const REASON_LABELS: Record<string, string> = {
   post_refund: '광고 등록 환불',
   bump: '끌어올리기',
   avatar: '아바타 다시 설정',
+  avatar_item: '아바타 아이템 구매',
   expire: '기간 만료',
 };
 

@@ -16,3 +16,26 @@
 .crop svg {
   display: block;
 }
+
+/* 아바타 옷장 캐릭터 */
+.kit {
+  display: inline-block;
+  overflow: hidden;
+  flex: none;
+  background: var(--blue-50);
+  vertical-align: middle;
+}
+
+.kit > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kitFace {
+  border-radius: 50%;
+}
+
+.kitFull {
+  border-radius: 16px;
+}
