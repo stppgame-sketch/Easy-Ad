@@ -111,7 +111,7 @@ export default function SiteHeader({ mobileVisible }: SiteHeaderProps) {
         <div className={styles.actions}>
           {user ? (
             <Link to="/my" className={styles.me} aria-label="마이 페이지">
-              <UserAvatar avatar={avatar} size={34} />
+              <UserAvatar avatar={avatar} size={42} className={styles.meAvatar} />
             </Link>
           ) : (
             <Link to="/login" className={styles.login}>

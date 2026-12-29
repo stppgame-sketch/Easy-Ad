@@ -3,6 +3,7 @@ import Icon from '../../../components/ui/Icon';
 import { AD_TYPE_LABELS } from '../../ads/constants';
 import { formatAdTime } from '../../ads/formatTime';
 import { imageUrl } from '../../ads/imageUtils';
+import UserAvatar from '../../avatar/UserAvatar';
 import { categoryByDbId } from '../data/categories';
 import type { AdSummary } from '../../../types/ad';
 import styles from './FeedCard.module.css';
@@ -40,6 +41,14 @@ export default function FeedCard({ ad }: FeedCardProps) {
           <span className={styles.heart} aria-hidden="true">
             <Icon name="heart" size={22} />
           </span>
+          {ad.authorNickname && (
+            <span className={styles.author}>
+              <span className={styles.avatarRing}>
+                <UserAvatar avatar={ad.authorAvatar} size={60} className={styles.avatarImg} />
+              </span>
+              <span className={styles.authorName}>{ad.authorNickname}</span>
+            </span>
+          )}
         </div>
 
         <div className={styles.body}>

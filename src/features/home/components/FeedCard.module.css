@@ -28,6 +28,8 @@
 .noPhoto {
   display: grid;
   place-items: center;
+  justify-items: end;
+  padding-right: 22px; /* 사진이 없을 때 아이콘이 작성자 아바타와 겹치지 않게 오른쪽으로 */
   color: var(--blue-700);
 }
 
@@ -38,6 +40,37 @@
   display: grid;
   color: #fff;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.4));
+}
+
+.author {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 20px);
+}
+
+.avatarRing {
+  display: grid;
+  flex: none;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(20, 33, 61, 0.3);
+}
+
+.authorName {
+  min-width: 0;
+  overflow: hidden;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(20, 33, 61, 0.6);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .body {
@@ -103,6 +136,11 @@
 }
 
 @media (min-width: 640px) {
+  .avatarImg {
+    width: 72px !important;
+    height: 72px !important;
+  }
+
   .photo,
   .noPhoto {
     height: auto;

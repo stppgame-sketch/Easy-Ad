@@ -250,7 +250,7 @@ export default function AdDetailPage() {
             <span>{ad.regionName || '전국'}</span>
             <span>{formatTimeAgo(ad.createdAt)}</span>
             <span className={styles.author}>
-              <UserAvatar avatar={ad.authorAvatar} size={24} />
+              <UserAvatar avatar={ad.authorAvatar} size={56} />
               {ad.authorNickname ?? '알 수 없음'}
             </span>
           </p>
